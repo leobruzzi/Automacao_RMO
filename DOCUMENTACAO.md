@@ -5,7 +5,7 @@
 > Este documento tem duas partes independentes — leia só a que te interessa:
 > **Parte 1** é para quem quer entender *o que* a automação faz e *por que* ela existe, sem jargão técnico.
 > **Parte 2** é para quem vai manter, revisar ou estender o código.
-> **Parte 3** explica como versionar (inclusive esta própria documentação) usando Git + VSCode.
+> **Parte 3** explica como versionar (inclusive esta própria documentação) — via Claude Code (padrão) ou manualmente com Git + VSCode.
 
 ## Índice
 
@@ -20,7 +20,7 @@
 - [Parte 2 — Visão Técnica](#parte-2--visão-técnica)
   - [2.1 Arquitetura geral](#21-arquitetura-geral)
   - [2.2 Por que uma célula única](#22-por-que-uma-célula-única)
-  - [2.3 Mapa das 12 seções do código](#23-mapa-das-12-seções-do-código)
+  - [2.3 Mapa das 11 seções do código](#23-mapa-das-11-seções-do-código)
   - [2.4 Fonte e formato dos dados](#24-fonte-e-formato-dos-dados)
   - [2.5 Pipeline de agregação (liderado → VP)](#25-pipeline-de-agregação-liderado--vp)
   - [2.6 Seções do report e MoM/YoY](#26-seções-do-report-e-momyoy)
@@ -29,10 +29,9 @@
   - [2.9 Envio de e-mail](#29-envio-de-e-mail)
   - [2.10 Colab Secrets usados](#210-colab-secrets-usados)
   - [2.11 Como rodar / testar localmente sem dados reais](#211-como-rodar--testar-localmente-sem-dados-reais)
-  - [2.12 Tratamento de erros e resiliência](#212-tratamento-de-erros-e-resiliência)
 - [Parte 3 — Versionamento (Git + GitHub)](#parte-3--versionamento-git--github)
   - [3.1 Princípio: nada vai direto para `main`](#31-princípio-nada-vai-direto-para-main)
-  - [3.2 Versionando pelo notebook (Colab)](#32-versionando-pelo-notebook-colab)
+  - [3.2 Versionando com Claude Code](#32-versionando-com-claude-code)
   - [3.3 Versionando pelo VSCode (recomendado para documentação)](#33-versionando-pelo-vscode-recomendado-para-documentação)
   - [3.4 Convenções de branch e commit](#34-convenções-de-branch-e-commit)
   - [3.5 Checklist antes de abrir um PR](#35-checklist-antes-de-abrir-um-pr)
@@ -109,21 +108,24 @@ O acesso é controlado por uma lista simples de "e-mail autorizado × VP" (o per
 ```
 ┌─────────────────────────────┐      ┌──────────────────────────────┐      ┌───────────────────────┐
 │  Google Drive (compartilhado)│◀────▶│  Google Colab                 │      │  GitHub                │
-│  pasta "Automacao_RMO"       │      │  Gerador_Report_RMO_VP.ipynb  │─────▶│  leobruzzi/Automacao_RMO│
-│  = raiz do repositório git   │      │  (execução, 1 célula única)   │ PR   │  (branch main protegida │
-└─────────────────────────────┘      └──────────────────────────────┘ only │   na prática, por processo)│
-                                                                       └───────────────────────┘
+│  pasta "Automacao_RMO"       │      │  Gerador_Report_RMO_VP.ipynb  │      │  leobruzzi/Automacao_RMO│
+│  = raiz do repositório git   │      │  (execução, 1 célula única)   │      │  (branch main protegida │
+└─────────────────────────────┘      └──────────────────────────────┘      │   na prática, por processo)│
+                                                       ▲                    └───────────────────────┘
+                                                       │ branch + commit + PR
+                                                  Claude Code
 ```
 
 - O **Google Drive compartilhado** guarda os arquivos de trabalho (notebook, template HTML) e é, ao mesmo tempo, a pasta local do repositório git — não existe uma cópia separada "só de código".
-- O **Colab** é o ambiente de execução: monta o Drive, processa os dados, gera os HTMLs, dispara e-mail e (opcionalmente) versiona no git.
+- O **Colab** é o ambiente de execução: monta o Drive, processa os dados, gera os HTMLs e dispara e-mail. Ele não versiona a si mesmo em git.
+- O versionamento (branch, commit, Pull Request) é feito via **Claude Code** (ver Parte 3), não pelo próprio notebook.
 - O **GitHub** guarda o histórico oficial. Nada chega a `main` sem passar por um Pull Request revisado manualmente (ver Parte 3).
 
 ### 2.2 Por que uma célula única
 
-O notebook foi consolidado em **uma única célula de código** (mais duas células de markdown: introdução e esta documentação de apoio). O motivo: com muitas células pequenas, a manutenção fica difícil de acompanhar (é fácil perder a ordem de execução, esquecer de rodar uma célula, etc.). Com tudo em uma célula, existe uma ordem de execução única e óbvia, e um índice comentado no topo (`[1]` a `[12]`) permite navegar por `Ctrl+F` sem depender da divisão em células.
+O notebook foi consolidado em **uma única célula de código** (mais duas células de markdown: introdução e esta documentação de apoio). O motivo: com muitas células pequenas, a manutenção fica difícil de acompanhar (é fácil perder a ordem de execução, esquecer de rodar uma célula, etc.). Com tudo em uma célula, existe uma ordem de execução única e óbvia, e um índice comentado no topo (`[1]` a `[11]`) permite navegar por `Ctrl+F` sem depender da divisão em células.
 
-### 2.3 Mapa das 12 seções do código
+### 2.3 Mapa das 11 seções do código
 
 | # | Seção | O que faz |
 |---|---|---|
@@ -138,7 +140,6 @@ O notebook foi consolidado em **uma única célula de código** (mais duas célu
 | 9 | E-mail | `enviar_email_com_anexo` — envia o HTML como anexo via SMTP do Gmail |
 | 10 | `main()` | Orquestra tudo: carrega dados → monta reports → gera 1 HTML por VP → envia e-mail para quem está autorizado |
 | 11 | Download | Compacta todos os HTMLs gerados em `resultados_RMO_VP.zip` e dispara o download |
-| 12 | Git / GitHub | Versiona o próprio notebook (e, agora, esta documentação) via branch + Pull Request — ver Parte 3 |
 
 **Identidade visual (dentro da seção `[1]`):** as cores do `TEMPLATE_HTML` (variáveis CSS em `:root`) e a paleta de gráficos (`PALETTE`, no JavaScript) seguem a marca TOTVS — fundo em tons de Azul Escuro (`#002233`), Azul (`#00DBFF`) e Roxo (`#A44DFF`) como cores estruturais, com Rosa/Verde/Laranja/Limão como destaques pontuais em gráficos e badges. A tipografia é Verdana. O logo oficial (`assets/totvs/logo-versao-cromatica-azul.png`) vai embutido em base64 na constante `TOTVS_LOGO_AZUL_B64`, para que o HTML final continue autocontido como anexo de e-mail. Qualquer ajuste de cor deve partir da paleta oficial em `assets/totvs/` — nunca inventar tons novos sem derivá-los dela.
 
@@ -199,11 +200,9 @@ Todas as credenciais vêm de [Colab Secrets](https://colab.research.google.com/n
 
 | Secret | Uso |
 |---|---|
-| `EMAIL_LEO` | Remetente do e-mail **e** e-mail do `git config user.email` |
+| `EMAIL_LEO` | Remetente do e-mail |
 | `SENHA_APLICATIVO_GMAIL` | Senha de app do Gmail, para autenticar no SMTP |
 | `API_BASE_URL_DTA` / `API_KEY_DTA` | Endpoint e chave do cliente de IA (`client_ia`) |
-| `usuario_git_hub` | Usuário do GitHub, usado no `git config user.name` e na URL autenticada |
-| `automacao_rmo_py` | Personal Access Token do GitHub (precisa de escopo `repo`, e `Pull requests: Read and write` se for um token fine-grained) |
 
 Cada secret precisa ter o toggle **"Notebook access"** ligado especificamente para este notebook — é comum esse pedido de permissão aparecer na primeira vez que um secret novo é lido.
 
@@ -211,26 +210,19 @@ Cada secret precisa ter o toggle **"Notebook access"** ligado especificamente pa
 
 Ao rodar a célula, se você **cancelar** os dois uploads (base de indicadores e permissionamento), o notebook usa dados simulados (`_simular_dados_flat()`, 13 meses de histórico, 2 VPs fictícias) — útil para testar mudanças de código sem precisar de um export real. Para testar sem gastar chamadas de IA, defina `GERAR_INSIGHTS_IA = False` antes de rodar.
 
-### 2.12 Tratamento de erros e resiliência
-
-A seção `[12]` (git) foi escrita para ser **segura de rodar várias vezes seguidas**, mesmo depois de falhas parciais:
-
-- **Mount do Drive:** tenta até 2 vezes (com espera entre elas) antes de desistir; se falhar mesmo assim, avisa com instruções claras em vez de interromper com um traceback cru — e o resto do processo (reports, e-mail) não é afetado.
-- **Pasta já existente:** na primeira vez, como a pasta do Drive já tem arquivos, o repositório é inicializado *in place* (`git init` na própria pasta) em vez de `git clone`.
-- **Sincronização antes de criar branch:** toda execução tenta reconciliar a `main` local com o histórico remoto antes de criar uma branch nova — inclusive tentando `--allow-unrelated-histories` automaticamente se o git reclamar de "histórias não relacionadas" (isso pode acontecer se uma execução anterior falhou antes do primeiro merge completar).
-- **Nada para commitar:** se `git status` não mostrar nenhuma alteração, o processo para ali, sem criar branch/PR vazios.
-
 ---
 
 ## Parte 3 — Versionamento (Git + GitHub)
 
 ### 3.1 Princípio: nada vai direto para `main`
 
-O processo de versionamento deste projeto — tanto pelo notebook quanto por qualquer outra ferramenta (VSCode incluído) — segue uma regra única: **nenhuma mudança é commitada diretamente na branch `main`.** Toda mudança nasce numa branch nova, é enviada ao GitHub e vira um **Pull Request (PR)**, que precisa ser revisado e aprovado manualmente antes de ser mesclado. Isso vale tanto para o código do notebook quanto para esta própria documentação.
+O processo de versionamento deste projeto — seja via Claude Code, seja por qualquer outra ferramenta (VSCode incluído) — segue uma regra única: **nenhuma mudança é commitada diretamente na branch `main`.** Toda mudança nasce numa branch nova, é enviada ao GitHub e vira um **Pull Request (PR)**, que precisa ser revisado e aprovado manualmente antes de ser mesclado. Isso vale tanto para o código do notebook quanto para esta própria documentação.
 
-### 3.2 Versionando pelo notebook (Colab)
+### 3.2 Versionando com Claude Code
 
-A seção `[12]` do `Gerador_Report_RMO_VP.ipynb` automatiza isso: com `VERSIONAR_NO_GIT = True`, cada execução sincroniza com o remoto, cria uma branch (`auto/atualizacao-AAAAMMDD-HHMMSS`), comita, dá push e abre um PR — você só precisa aprovar no GitHub. Use esse caminho quando a mudança é **gerada pela própria execução do notebook** (ex.: o notebook mudou e você quer versionar a nova versão dele).
+Este é o caminho padrão hoje: peça a mudança (no código do notebook, nesta documentação, etc.) numa sessão do Claude Code apontada para este repositório. A própria sessão cria a branch, comita e dá push, e abre o Pull Request — você só precisa revisar e aprovar/mesclar no GitHub.
+
+O notebook **não** versiona mais a si mesmo (a antiga seção `[12]`, que fazia `git init`/commit/push/PR a partir da própria execução no Colab, foi removida — essa automação ficava duplicada com o que o Claude Code já faz). Rodar a célula gera os reports e (opcionalmente) envia os e-mails, mas não mexe em git.
 
 ### 3.3 Versionando pelo VSCode (recomendado para documentação)
 
@@ -246,7 +238,7 @@ Editar `.md` no Colab é incômodo (sem preview lado a lado, sem autocomplete de
 
 1. Abra o VSCode → `File > Open Folder...`
 2. Navegue até a pasta do repositório dentro do Drive montado: `.../People Analytics/Colab/Automações/Automacao_RMO`
-3. Como essa pasta já é um repositório git (inicializado pelo próprio notebook), o VSCode reconhece automaticamente — você verá o ícone de "Source Control" (branch) na barra lateral esquerda com o status do repositório.
+3. Se essa pasta ainda não for um repositório git local, rode `git clone https://github.com/leobruzzi/Automacao_RMO.git` nela (ou `git init` + `git remote add origin ...`, se preferir aproveitar os arquivos já existentes no Drive). Uma vez configurada, o VSCode reconhece automaticamente — você verá o ícone de "Source Control" (branch) na barra lateral esquerda com o status do repositório.
 
 **Passo 2 — sincronizar antes de começar:**
 
