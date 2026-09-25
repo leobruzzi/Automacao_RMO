@@ -127,7 +127,7 @@ O notebook foi consolidado em **uma única célula de código** (mais duas célu
 
 | # | Seção | O que faz |
 |---|---|---|
-| 1 | Template HTML | Grava `template_report_vp.html` em disco a partir de uma string Python (`TEMPLATE_HTML`) |
+| 1 | Template HTML | Grava `template_report_vp.html` em disco a partir de uma string Python (`TEMPLATE_HTML`), já com a identidade visual TOTVS (ver nota abaixo) |
 | 2 | Imports + configurações | Bibliotecas, secrets de e-mail e IA, flags globais (`ENVIAR_EMAILS`, `GERAR_INSIGHTS_IA`, `TOP_N_LIDERADOS`) |
 | 3 | `SECTIONS_CONFIG` | Mapeia cada seção do report (overview, desligamentos, diversidade, horas_extras, remuneracao, vagas) para as colunas da base e a estratégia de cálculo de cada KPI |
 | 4 | Carregamento dos dados | Upload interativo (`.csv`/`.xlsx`) da base e do permissionamento; cai para dados simulados se o upload for cancelado |
@@ -139,6 +139,8 @@ O notebook foi consolidado em **uma única célula de código** (mais duas célu
 | 10 | `main()` | Orquestra tudo: carrega dados → monta reports → gera 1 HTML por VP → envia e-mail para quem está autorizado |
 | 11 | Download | Compacta todos os HTMLs gerados em `resultados_RMO_VP.zip` e dispara o download |
 | 12 | Git / GitHub | Versiona o próprio notebook (e, agora, esta documentação) via branch + Pull Request — ver Parte 3 |
+
+**Identidade visual (dentro da seção `[1]`):** as cores do `TEMPLATE_HTML` (variáveis CSS em `:root`) e a paleta de gráficos (`PALETTE`, no JavaScript) seguem a marca TOTVS — fundo em tons de Azul Escuro (`#002233`), Azul (`#00DBFF`) e Roxo (`#A44DFF`) como cores estruturais, com Rosa/Verde/Laranja/Limão como destaques pontuais em gráficos e badges. A tipografia é Verdana. O logo oficial (`assets/totvs/logo-versao-cromatica-azul.png`) vai embutido em base64 na constante `TOTVS_LOGO_AZUL_B64`, para que o HTML final continue autocontido como anexo de e-mail. Qualquer ajuste de cor deve partir da paleta oficial em `assets/totvs/` — nunca inventar tons novos sem derivá-los dela.
 
 ### 2.4 Fonte e formato dos dados
 
