@@ -43,7 +43,7 @@
 
 ### 1.1 O que é isto
 
-Um processo automatizado que gera, todo mês, **um relatório de indicadores de RH para cada Vice-Presidência (VP)** — headcount, turnover, horas extras, vagas em aberto, diversidade e remuneração — já comparado com o mês anterior e com o mesmo mês do ano passado, com uma leitura em texto (gerada por IA) explicando o que os números significam.
+Um processo automatizado que gera, todo mês, **um relatório de indicadores de RH para cada Vice-Presidência (VP)** — headcount, attrition, horas extras, vagas em aberto, diversidade e remuneração — já comparado com o mês anterior e com o mesmo mês do ano passado, com uma leitura em texto (gerada por IA) explicando o que os números significam.
 
 Cada VP recebe o **seu próprio arquivo**, por e-mail, contendo só os dados da sua área e dos seus liderados diretos.
 
@@ -72,7 +72,7 @@ Um único arquivo, com seis blocos de indicadores:
 
 | Bloco | O que mostra |
 |---|---|
-| Visão Geral | Headcount ativo, turnover acumulado no ano, horas extras acumuladas, vagas abertas |
+| Visão Geral | Headcount ativo, attrition acumulado no ano, horas extras acumuladas, vagas abertas |
 | Desligamentos | Volume e tipo de desligamento (voluntário, involuntário, fim de contrato), recortes por perfil |
 | Diversidade | Composição do time (gênero, PCD, +50 anos, minorias), tempo médio de casa, modelo de trabalho |
 | Horas Extras & Jornada | Horas extras do mês e acumuladas, valor, quantidade de eventos |
@@ -306,7 +306,7 @@ git branch -d docs/atualiza-documentacao-rmo
 | Tipo de mudança | Prefixo de branch | Exemplo |
 |---|---|---|
 | Documentação | `docs/` | `docs/atualiza-documentacao-rmo` |
-| Correção de bug | `fix/` | `fix/corrige-calculo-turnover` |
+| Correção de bug | `fix/` | `fix/corrige-calculo-attrition` |
 | Nova funcionalidade | `feature/` | `feature/adiciona-secao-clima` |
 | Ajuste de automação/git | `chore/` | `chore/ajusta-fluxo-de-pr` |
 
