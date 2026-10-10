@@ -73,6 +73,7 @@ Um único arquivo, com seis blocos de indicadores:
 | Bloco | O que mostra |
 |---|---|
 | Visão Geral | Headcount ativo, attrition acumulado no ano, horas extras acumuladas, vagas abertas |
+|  ↳ sub-página **Vagas** | Vagas fechadas acumuladas no ano (YTD) com comparativo YoY e origem do fechamento (externo, interno, encarreiramento, efetivação); diversidade das vagas concluídas (% de mulheres, étnico minorizado, PCD, 50+ sobre o total); vagas abertas, pendentes de aprovação, suspensas/congeladas e canceladas; resultados da pesquisa de gestores (favorabilidades e NPS Gestor) |
 | Desligamentos | Volume e tipo de desligamento (voluntário, involuntário, fim de contrato), recortes por perfil |
 | Diversidade | Composição do time (gênero, PCD, +50 anos, minorias), tempo médio de casa, modelo de trabalho |
 | Horas Extras & Jornada | Horas extras do mês e acumuladas, valor, quantidade de eventos |
@@ -162,6 +163,7 @@ A base vem no nível "liderado direto". `calcular_kpi()` combina isso para o ní
 | `vp_any_perc` | igual a `vp_any`, mas × 100 (campo vem como fração 0–1) | percentuais pré-calculados |
 | `mean` | média simples entre os liderados | indicadores onde não faz sentido ponderar |
 | `wavg` | média ponderada por outra coluna (peso) | ex.: IPS médio ponderado por headcount |
+| `vp_pesquisa` | resultado de pesquisa já pronto por VP (fração 0–1 vira %); a Empresa é a média das VPs ponderada pelo nº de respondentes | pesquisa de gestores (sub-página Vagas); VP sem respondentes mostra "-" |
 
 `calcular_variacao()` usa isso para MoM (`var_tipo='perc'`: variação relativa) e YoY, e decide se um aumento é "ruim" (`is_bad=True`, badge vermelho) ou neutro/bom, conforme a decisão de negócio registrada nos comentários de `SECTIONS_CONFIG`.
 
@@ -181,6 +183,8 @@ SECTION_TITLES = {
 ```
 
 Cada seção pode ter `kpis` (indicadores com badge de variação), `trend` (série histórica dos últimos 4 meses), `ranking` (Top N liderados, controlado por `TOP_N_LIDERADOS`), `bars` (barras fixas) e `tabela` (quebra por liderado, sempre com todos, sem limite de Top N).
+
+**Vagas acumuladas (YTD):** a base de vagas é mensal. `adicionar_colunas_ytd_vagas()` deriva colunas `vg_ytd_*` (acumulado do ano por liderado) e, por serem colunas comuns, o YoY compara o YTD atual com o YTD do mesmo mês do ano anterior — exige que a base tenha as linhas do ano anterior (sem elas o card mostra "sem base"). "Vagas Fechadas" = externo + interno; "Total de Movimentos" = `vg_vagas_concluidas_total`. Limitação: liderados que não existem mais no mês de referência não entram no YTD da VP (~1% das vagas concluídas na base de Set/26).
 
 ### 2.7 Filtro de liderados no HTML (client-side)
 
