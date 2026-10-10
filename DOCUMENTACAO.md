@@ -73,7 +73,7 @@ Um único arquivo, com seis blocos de indicadores:
 | Bloco | O que mostra |
 |---|---|
 | Visão Geral | Headcount ativo, attrition acumulado no ano, horas extras acumuladas, vagas abertas |
-|  ↳ sub-página **Vagas** | Vagas fechadas acumuladas no ano (YTD) com comparativo YoY e origem do fechamento (externo, interno, encarreiramento, efetivação); diversidade das vagas concluídas (% de mulheres, étnico minorizado, PCD, 50+ sobre o total); vagas abertas, pendentes de aprovação, suspensas/congeladas e canceladas; resultados da pesquisa de gestores (favorabilidades e NPS Gestor) |
+|  ↳ sub-página **Vagas** | Vagas fechadas acumuladas no ano (YTD) com comparativo YoY e origem do fechamento (externo, interno, encarreiramento, efetivação); diversidade das vagas concluídas (% de mulheres, étnico minorizado, PCD, 50+ sobre o total); vagas abertas, pendentes de aprovação, suspensas/congeladas e canceladas; SLA médio (dias) do mês com a evolução mês a mês no ano; resultados da pesquisa de gestores (favorabilidades e NPS Gestor) |
 | Desligamentos | Volume e tipo de desligamento (voluntário, involuntário, fim de contrato), recortes por perfil |
 | Diversidade | Composição do time (gênero, PCD, +50 anos, minorias), tempo médio de casa, modelo de trabalho |
 | Horas Extras & Jornada | Horas extras do mês e acumuladas, valor, quantidade de eventos |
