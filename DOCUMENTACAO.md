@@ -29,6 +29,7 @@
   - [2.9 Envio de e-mail](#29-envio-de-e-mail)
   - [2.10 Colab Secrets usados](#210-colab-secrets-usados)
   - [2.11 Como rodar / testar localmente sem dados reais](#211-como-rodar--testar-localmente-sem-dados-reais)
+  - [2.12 Report consolidado da Empresa (por n1_vp)](#212-report-consolidado-da-empresa-por-n1_vp)
 - [Parte 3 — Versionamento (Git + GitHub)](#parte-3--versionamento-git--github)
   - [3.1 Princípio: nada vai direto para `main`](#31-princípio-nada-vai-direto-para-main)
   - [3.2 Versionando com Claude Code](#32-versionando-com-claude-code)
@@ -82,9 +83,13 @@ Um único arquivo, com seis blocos de indicadores:
 
 Cada bloco mostra o número atual, a variação para o mês anterior e para o mesmo mês do ano passado, e uma leitura curta escrita pela IA. Dentro do arquivo, a VP também pode **filtrar por liderado direto** — os números e gráficos se recalculam na hora, sem precisar gerar um novo arquivo.
 
+#### Arquivo consolidado da Empresa
+
+Além dos arquivos por VP, o processo gera **um arquivo consolidado da Empresa**: mesma base e mesmos blocos, mas somando todas as VPs (os números batem com a soma dos arquivos por VP) e, no lugar da quebra por liderado direto, trazendo a **quebra por n1_vp** (filtro, gráficos de ranking e tabelas de detalhamento por VP). Como o total já é a Empresa, o consolidado não mostra o comparativo "vs. Empresa" dos cards da Visão Geral (só MoM/YoY).
+
 ### 1.5 Quem tem acesso a quê
 
-O acesso é controlado por uma lista simples de "e-mail autorizado × VP" (o permissionamento). Uma pessoa autorizada em mais de uma VP recebe um e-mail separado para cada uma — nunca um arquivo combinado. Se uma VP não tiver ninguém cadastrado na lista, o arquivo é gerado normalmente (fica disponível para download manual), mas nenhum e-mail é disparado automaticamente.
+O acesso é controlado por uma lista simples de "e-mail autorizado × VP" (o permissionamento). Uma pessoa autorizada em mais de uma VP recebe um e-mail separado para cada uma — nunca um arquivo combinado. O consolidado da Empresa é liberado por uma linha especial no mesmo arquivo de permissionamento, com `n1_vp = EMPRESA` (valor configurável em `NOME_EMPRESA_PERMISSAO`). Se uma VP não tiver ninguém cadastrado na lista, o arquivo é gerado normalmente (fica disponível para download manual), mas nenhum e-mail é disparado automaticamente.
 
 ### 1.6 Benefícios
 
@@ -213,6 +218,23 @@ Cada secret precisa ter o toggle **"Notebook access"** ligado especificamente pa
 ### 2.11 Como rodar / testar localmente sem dados reais
 
 Ao rodar a célula, se você **cancelar** os dois uploads (base de indicadores e permissionamento), o notebook usa dados simulados (`_simular_dados_flat()`, 13 meses de histórico, 2 VPs fictícias) — útil para testar mudanças de código sem precisar de um export real. Para testar sem gastar chamadas de IA, defina `GERAR_INSIGHTS_IA = False` antes de rodar.
+
+### 2.12 Report consolidado da Empresa (por n1_vp)
+
+Seção `[7b]` do código. Reaproveita todo o pipeline dos reports por VP, trocando só a dimensão de quebra: `agregar_df_por_vp()` colapsa a base de `(periodo × VP × liderado)` para `(periodo × VP)` e coloca o próprio VP em `nome_liderado_direto` — assim cards, gráficos, tabela, filtro e IA passam a operar "por VP" sem código novo. `construir_report_empresa()` monta o report e `main()` grava `RMO_Report_EMPRESA_consolidado.html` (desligável com `GERAR_REPORT_EMPRESA = False`).
+
+Regras de agregação das colunas, por tipo:
+
+| Tipo de coluna | Tratamento no consolidado |
+|---|---|
+| Contagens, valores e acumulados (`desl_*`, `he_*`, `div_*`, `remun_massa`, `vg_*`, `exc_*`) | Soma entre os liderados do VP (e, nos cards, entre os VPs) |
+| Médias (IPS médio geral/feminino/masculino, SLA médio) | Reponderadas pelo peso original (`remun_headcount_ips*`, vagas concluídas) |
+| `*_vp` e `pesq_*` (já calculadas por VP no SQL) | Mantém o valor do próprio VP em cada linha; pesquisa da Empresa = média dos VPs ponderada pelos respondentes (`vp_pesquisa`) |
+| Attrition acumulado, Retenção L Superior Geral e Retenção ILP Destaques | **Recalculadas da base bruta** (não somáveis): `Σ desligados do ano ÷ (Σ ativos mensais ÷ nº de meses)`, calculada por VP e somada, com a mesma fórmula do SQL (`_colunas_ytd_vp_para_empresa`). Retenção = 1 − taxa. Por serem razões de somas, também respondem ao filtro de VPs |
+| Tempo médio de empresa | Média dos VPs ponderada pelo headcount ativo |
+| Razões/variações por liderado (`*_mom_*`, `*_yoy_*`, `desl_attrition_*`, `desl_retencao_*`) | Descartadas (o pipeline recalcula MoM/YoY a partir dos valores) |
+
+Ranking ("Top N") dos gráficos usa `TOP_N_VPS` (padrão = `TOP_N_LIDERADOS`). Os rótulos "liderado direto" do template viram "VP (n1_vp)" na injeção (`ROTULOS_EMPRESA`) quando o report tem `modo = 'empresa'`.
 
 ---
 

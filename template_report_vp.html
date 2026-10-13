@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOTVS · RMO - Relatório Mensal por VP</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  /* Identidade visual TOTVS: Azul Escuro #002233, Azul #00DBFF, Roxo #A44DFF,
+     Verde #00FFD4, Laranja #FF8900, Limão #D9FF65, Rosa #FF009E, Branco #FFFFFF.
+     Fundos/bordas são tints/shades derivados matematicamente do Azul Escuro oficial. */
+  --bg-dark:#001621; --bg-panel:#002233; --bg-card:#173645;
+  --text-main:#fff; --text-muted:#94a2a9;
+  --accent-purple:#a44dff; --accent-pink:#ff009e; --accent-cyan:#00ffd4; --accent-blue:#00dbff;
+  --border-color:#2e4a58; --bad:#ff009e; --good:#00ffd4;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Verdana,Geneva,Tahoma,sans-serif;}
+body{background:var(--bg-dark);color:var(--text-main);display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:260px;background:var(--bg-panel);border-right:1px solid var(--border-color);padding:20px 0;display:flex;flex-direction:column;}
+.logo{font-size:20px;font-weight:bold;padding:0 20px 16px;display:flex;align-items:center;gap:10px;}
+.logo .totvs-logo{height:22px;width:auto;display:block;}
+.logo .logo-sep{color:var(--border-color);font-weight:400;}
+.logo .logo-text{font-size:13px;font-weight:700;color:var(--text-main);letter-spacing:.2px;}
+.vp-banner{margin:0 20px 16px;padding:12px 14px;background:linear-gradient(135deg,rgba(164,77,255,.18),rgba(255,0,158,.10));border:1px solid rgba(164,77,255,.4);border-radius:10px;}
+.vp-banner .tag{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:3px;}
+.vp-banner .name{font-size:15px;font-weight:700;color:#fff;line-height:1.25;}
+.lider-filter{padding:0 20px 18px;border-bottom:1px solid var(--border-color);margin-bottom:12px;}
+.lider-filter label.title{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.lider-filter .select-all-btn{font-size:10.5px;color:var(--accent-cyan);cursor:pointer;background:none;border:none;text-decoration:underline;padding:0;}
+.lider-filter .lider-list{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:8px 10px;}
+.lider-filter .lider-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-main);cursor:pointer;}
+.lider-filter .lider-item input{accent-color:var(--accent-purple);cursor:pointer;}
+.lider-filter .filter-note{font-size:10.5px;color:var(--text-muted);margin-top:6px;line-height:1.4;}
+.periodo-tag{font-size:11px;color:var(--text-muted);padding:10px 20px 0;line-height:1.5;}
+.chart-header-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.scope-badge{font-size:9px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
+.scope-badge.scope-historico{background:rgba(0,255,212,.14);color:var(--accent-cyan);border:1px solid rgba(0,255,212,.4);}
+.scope-badge.scope-mensal{background:rgba(164,77,255,.14);color:var(--accent-purple);border:1px solid rgba(164,77,255,.4);}
+/* Etiqueta de periodicidade dos KPIs (MÊS / YTD / ACUM. SEMESTRE ...) */
+.kpi-scope{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 6px;border-radius:5px;margin-left:6px;vertical-align:middle;white-space:nowrap;cursor:help;background:rgba(0,219,255,.12);color:var(--accent-blue);border:1px solid rgba(0,219,255,.35);}
+.kpi-scope.scope-ytd{background:rgba(255,137,0,.13);color:#ff8900;border-color:rgba(255,137,0,.4);}
+.kpi-scope.scope-sem{background:rgba(217,255,101,.12);color:#d9ff65;border-color:rgba(217,255,101,.38);}
+.tema-note{font-size:12px;color:var(--text-muted);margin:0 0 12px;padding-left:14px;border-left:2px solid var(--border-color);}
+.tema-note strong{color:var(--text-main);}
+.tema-kpi-card h4 .kpi-scope{margin-left:auto;}
+.fixed-badge{font-size:8.5px;font-weight:700;color:var(--text-muted);background:rgba(255,255,255,.07);border:1px solid var(--border-color);border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:middle;cursor:help;letter-spacing:.3px;}
+.menu{list-style:none;flex:1;margin-top:6px;}
+.menu li{padding:12px 20px;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;gap:14px;font-size:14px;transition:all .2s;border-left:3px solid transparent;}
+.menu li:hover{color:var(--text-main);background:rgba(164,77,255,.08);}
+.menu li.active{background:linear-gradient(90deg,rgba(164,77,255,.12) 0%,transparent 100%);color:var(--text-main);border-left:3px solid var(--accent-purple);}
+.menu li.active i{color:var(--accent-purple);}
+.sidebar-footer{padding:14px 20px;font-size:11px;color:var(--text-muted);border-top:1px solid var(--border-color);}
+
+.main-content{flex:1;padding:25px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;}
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
+.page-header h1{font-size:22px;}
+.page-header .subtitle{font-size:13px;color:var(--text-muted);margin-top:4px;}
+.period-banner{background:rgba(164,77,255,.1);border:1px solid rgba(164,77,255,.35);border-radius:8px;padding:8px 14px;font-size:12.5px;color:#eddbff;display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.period-banner i{color:var(--accent-purple);}
+.liderado-count{font-size:12px;color:var(--text-muted);margin-top:4px;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+.kpi-card{background:var(--bg-card);border-radius:12px;padding:16px 18px;border:1px solid var(--border-color);display:flex;align-items:flex-start;gap:14px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--accent-purple),var(--accent-pink));}
+.kpi-icon{width:42px;height:42px;border-radius:10px;background:rgba(164,77,255,.12);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--accent-purple);flex-shrink:0;margin-top:2px;}
+.kpi-details{flex:1;min-width:0;}
+.kpi-details h3{font-size:11.5px;color:var(--text-muted);font-weight:500;margin-bottom:5px;}
+.kpi-details .value{font-size:22px;font-weight:bold;}
+.kpi-variations{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+.kpi-var{font-size:10.5px;padding:2px 7px;border-radius:5px;background:rgba(255,255,255,.05);display:inline-flex;align-items:center;gap:3px;}
+.kpi-var .tag{color:var(--text-muted);margin-right:2px;}
+.kpi-var .kpi-var-abs{color:var(--text-muted);font-weight:400;}
+.kpi-var.up-good, .kpi-var.down-good{color:var(--good);}
+.kpi-var.up-bad, .kpi-var.down-bad{color:var(--bad);}
+.kpi-var.flat{color:var(--text-muted);}
+
+.content-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;align-items:stretch;}
+.chart-card{background:var(--bg-card);border-radius:12px;padding:20px;border:1px solid var(--border-color);display:flex;flex-direction:column;min-height:320px;}
+.chart-header h3{font-size:14px;font-weight:600;}
+.chart-header p{font-size:11.5px;color:var(--text-muted);margin-top:3px;}
+.chart-body{flex:1;position:relative;min-height:220px;margin-top:10px;}
+
+.insights-card{background:var(--bg-card);border-radius:12px;padding:20px;border:1px solid var(--border-color);display:flex;flex-direction:column;}
+.insights-card .chart-header{margin-bottom:12px;}
+.insights-list{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.insight-item{background:rgba(255,255,255,.03);padding:11px 13px;border-radius:8px;border-left:3px solid var(--accent-cyan);font-size:12.5px;line-height:1.4;display:flex;gap:9px;align-items:flex-start;color:#e0e4e7;}
+.insight-item i{color:var(--accent-cyan);margin-top:2px;}
+
+.breakdown-card{background:var(--bg-card);border-radius:12px;padding:20px;border:1px solid var(--border-color);}
+.breakdown-card .chart-header{margin-bottom:14px;}
+.cell-abs{color:var(--text-muted);font-size:11px;margin-left:2px;}
+.table-note{font-size:11px;color:var(--text-muted);margin:0 0 12px;}
+
+/* Sub-abas (temas) da Visão Geral */
+.tema-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px;padding-left:14px;border-left:2px solid var(--border-color);}
+.tema-tab{font-size:12.5px;font-weight:600;color:var(--text-muted);background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:7px 16px;cursor:pointer;transition:all .15s;}
+.tema-tab:hover{color:var(--text-main);border-color:var(--accent-purple);}
+.tema-tab.active{color:#fff;background:linear-gradient(90deg,var(--accent-purple),var(--accent-pink));border-color:transparent;}
+.tema-grid-wrap{padding-left:14px;border-left:2px solid var(--border-color);margin-bottom:24px;}
+.tema-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.tema-kpi-card{background:var(--bg-card);border-radius:12px;padding:14px 16px;border:1px solid var(--border-color);}
+.tema-kpi-card h4{font-size:11px;color:var(--text-muted);font-weight:500;margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.tema-kpi-card .value{font-size:19px;font-weight:bold;margin-bottom:6px;}
+.tema-kpi-card .kpi-variations{display:flex;flex-wrap:wrap;gap:6px;}
+.meta-progress{margin-top:9px;}
+.meta-progress .meta-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:3px;}
+.meta-progress .bar-track{width:100%;height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;}
+.meta-progress .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-purple));}
+.meta-progress .bar-fill.meta-atingida{background:linear-gradient(90deg,var(--good),var(--accent-cyan));}
+.tema-group-title{grid-column:1/-1;margin-top:10px;}
+.tema-group-title:first-child{margin-top:0;}
+.tema-group-title h3{font-size:14px;font-weight:600;}
+.tema-group-title p{font-size:11.5px;color:var(--text-muted);margin-top:3px;}
+.kpi-share{font-size:10.5px;color:var(--text-muted);margin-top:6px;}
+.kpi-abs-line{font-size:10.5px;color:var(--text-muted);margin:-2px 0 6px;}
+
+/* Hero "Vagas Fechadas" (acumulado YTD vs. ano anterior + origem dos fechamentos) */
+.sla-card{grid-column:1/-1;background:var(--bg-card);border-radius:12px;padding:16px 22px;border:1px solid var(--border-color);}
+.sla-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.sla-head h3{font-size:16px;font-weight:700;}
+.sla-val{font-size:24px;font-weight:700;color:var(--accent-cyan);margin-left:14px;}
+.sla-sub{font-size:14px;color:var(--text-main);}
+.sla-chart{position:relative;height:130px;margin-top:6px;}
+.hero-card{grid-column:1/-1;background:var(--bg-card);border-radius:12px;padding:20px 22px;border:1px solid var(--border-color);}
+.hero-card .hero-title{display:flex;align-items:center;gap:8px;}
+.hero-card .hero-title h3{font-size:16px;font-weight:700;}
+.hero-card .hero-sub{font-size:12px;font-weight:600;color:var(--accent-cyan);margin:3px 0 18px;}
+.hero-row{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.hero-row .hero-lbl{width:92px;font-size:13px;font-weight:700;flex-shrink:0;}
+.hero-track{flex:1;position:relative;padding-right:64px;}
+.hero-bar{position:relative;height:46px;min-width:70px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;}
+.hero-bar.atual{background:var(--accent-cyan);color:#002233;}
+.hero-bar.anterior{background:#9a9a9a;}
+.hero-bar.vazia{background:transparent;border:1px dashed var(--border-color);color:var(--text-muted);font-size:12px;font-weight:500;width:100%;}
+.hero-circle{position:absolute;right:-34px;top:50%;transform:translateY(-50%);width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:var(--accent-cyan);color:#002233;border:2px solid var(--bg-card);}
+.hero-circle.neg{background:var(--bad);color:#fff;}
+.hero-circle.nd{background:#555e63;color:#fff;font-size:13px;}
+.hero-origem{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;border-top:1px solid var(--border-color);padding-top:16px;}
+.hero-origem .o-item{text-align:center;padding:0 8px;border-left:1px solid var(--border-color);}
+.hero-origem .o-item:first-child{border-left:none;}
+.hero-origem .o-val{font-size:22px;font-weight:700;}
+.hero-origem .o-val small{font-size:19px;font-weight:700;}
+.hero-origem .o-lbl{font-size:12px;color:var(--text-muted);margin-top:3px;}
+.hero-foot{margin-top:14px;font-size:12px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+@media (max-width:900px){.hero-origem{grid-template-columns:repeat(2,1fr);row-gap:14px;}.hero-origem .o-item:nth-child(3){border-left:none;}}
+
+.table-wrap{overflow-x:auto;}
+table.breakdown{width:100%;border-collapse:collapse;font-size:12px;}
+table.breakdown th{text-align:right;padding:8px 10px;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border-color);white-space:nowrap;}
+table.breakdown th:first-child{text-align:left;}
+table.breakdown td{text-align:right;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap;}
+table.breakdown td:first-child{text-align:left;color:var(--text-main);font-weight:500;}
+table.breakdown tbody tr:hover{background:rgba(255,255,255,.03);}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:var(--bg-dark);}
+::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo"><img class="totvs-logo" src="data:image/png;base64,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" alt="TOTVS"><span class="logo-sep">|</span><span class="logo-text">People Analytics · RMO</span></div>
+
+  <div class="vp-banner">
+    <span class="tag">Vice-Presidência</span>
+    <span class="name" id="vpBannerName"></span>
+  </div>
+
+  <div class="lider-filter">
+    <label class="title"><span>Liderados Diretos</span> <button class="select-all-btn" id="toggleAllLideres" type="button">limpar</button></label>
+    <div class="lider-list" id="liderList"></div>
+    <p class="filter-note">Por padrão todos aparecem selecionados. KPIs, gráficos e a tabela refletem só os liderados marcados. Métricas com a tag <span class="fixed-badge">VP</span> são calculadas para a Vice-Presidência inteira e não mudam com o filtro.</p>
+  </div>
+
+  <div class="periodo-tag" id="periodoTag"></div>
+
+  <ul class="menu" id="menu">
+    <li data-section="overview" class="active"><i class="fa-solid fa-house"></i> Visão Geral</li>
+    <li data-section="desligamentos"><i class="fa-solid fa-door-open"></i> Desligamentos</li>
+    <li data-section="diversidade"><i class="fa-solid fa-people-group"></i> Diversidade</li>
+    <li data-section="horas_extras"><i class="fa-solid fa-clock"></i> Horas Extras &amp; Jornada</li>
+    <li data-section="remuneracao"><i class="fa-solid fa-sack-dollar"></i> Remuneração</li>
+    <li data-section="vagas"><i class="fa-solid fa-briefcase"></i> Vagas &amp; Movimentações</li>
+  </ul>
+
+  <div class="sidebar-footer">TOTVS · People Analytics<br>Fonte: REPORT_MENSAL_CONSOLIDADO_RMO<br>Arquivo individual desta Vice-Presidência</div>
+</aside>
+
+<main class="main-content">
+  <div class="page-header">
+    <div>
+      <h1 id="sectionTitle">Visão Geral</h1>
+      <p class="subtitle" id="sectionSubtitle">Panorama consolidado da VP selecionada</p>
+      <p class="liderado-count" id="liderCount"></p>
+    </div>
+    <div class="period-banner"><i class="fa-solid fa-calendar-days"></i><span id="periodBanner"></span></div>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div id="temasWrap" style="display:none;">
+    <div class="tema-tabs" id="temaTabs"></div>
+    <p class="tema-note" id="temaNote"></p>
+    <div class="tema-grid-wrap"><div class="tema-grid" id="temaGrid"></div></div>
+  </div>
+
+  <div class="content-grid" id="contentGrid"></div>
+
+  <div class="breakdown-card" id="breakdownCard">
+    <div class="chart-header">
+      <h3>Detalhamento por Liderança Direta</h3>
+      <p id="breakdownSubtitle">Quebra dos indicadores desta seção por liderado direto da VP</p>
+      <p class="table-note">Formato: % (absoluto). Colunas de quantidade: % sobre o total dos liderados exibidos (VP inteira ou subconjunto filtrado); colunas de taxa (attrition, % de representatividade, retenção): % sobre a base do próprio liderado, com o numerador entre parênteses. Médias (IPS) aparecem só como valor</p>
+    </div>
+    <div class="table-wrap"><table class="breakdown" id="breakdownTable"></table></div>
+  </div>
+</main>
+
+<script>
+/* ============================================================================
+   FONTE DE DADOS
+   Um arquivo = uma Vice-Presidência (nome_vp). Contém TODOS os liderados diretos
+   dela; o filtro de liderados abaixo é só de visualização (client-side) — quem
+   recebe o arquivo já está autorizado pra ver a VP inteira via permissionamento.
+   Campos já agregados a partir de REPORT_MENSAL_CONSOLIDADO_RMO (ver
+   Códigos_Automação_RMO_Visão_VP.md). Gerado em Python (Colab) e injetado aqui.
+
+   Cada KPI é um objeto: { value, mom: {tipo,delta}|null, yoy: {tipo,delta}|null }
+     - tipo 'perc'  -> delta é variação relativa em % (ex.: +8.2 significa +8,2%)
+     - tipo 'pp'    -> delta é variação em pontos percentuais (usado p/ métricas que já são %)
+   mom/yoy vêm null quando não há período de comparação disponível no histórico.
+
+   Ao filtrar por liderado (menos que 100% selecionados), MoM/YoY dos KPIs somem
+   (histórico não é decomposto por liderado) e o valor é recalculado a partir das
+   linhas da tabela_liderados: soma para métricas absolutas (int/hours/moeda) e
+   média simples para métricas já em % (perc/float) — ver recomputeKPIs().
+   ========================================================================== */
+/* @@REPORT_DATA_START@@ */
+const REPORT = {
+  nome_vp: "MICHELLE ROLLI",
+  periodo_atual: "Jul/2026",
+  periodo_anterior: "Jun/2026",
+  periodo_ano_anterior: "Jul/2025",
+  liderados: ["M. ROLLI (própria)","J. ALBERTO","F. ORRIGO","R. SILVA"],
+  overview: {
+        kpis: {
+          hc_ativos:     { value:1236, mom:{tipo:'perc',delta:1.8},  yoy:{tipo:'perc',delta:6.4} },
+          attrition_ytd:  { value:6.39, mom:{tipo:'pp',delta:0.92},   yoy:{tipo:'pp',delta:1.7}, is_bad:true },
+          he_horas_ytd:  { value:42800,mom:{tipo:'perc',delta:12.0}, yoy:{tipo:'perc',delta:22.1}, is_bad:true },
+          vagas_abertas: { value:84,   mom:{tipo:'perc',delta:-4.5}, yoy:null }
+        },
+        attrition_evolution: { labels:["Abr/26","Mai/26","Jun/26","Jul/26"], values:[3.53,4.12,5.47,6.39] },
+        he_por_liderado: { labels:["M. Rolli","J. Alberto","F. Orrigo","R. Silva"], values:[10683,7649,5067,3443] },
+        insights: [
+          "Attrition acumulado (YTD) subiu de 3,53% em abril para 6,39% em julho — alta de 0,92 p.p. no mês.",
+          "Horas extras YTD cresceram 22,1% frente a julho do ano passado, ritmo acima do headcount (+6,4% YoY).",
+          "84 vagas seguem abertas, volume relevante frente ao headcount ativo de 1.236 pessoas."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'hc_ativos', label:'HC Ativos', fmt:'int'},
+            {key:'attrition_ytd', label:'Attrition YTD', fmt:'perc'},
+            {key:'he_horas_ytd', label:'HE (YTD)', fmt:'hours'},
+            {key:'vagas_abertas', label:'Vagas Abertas', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{hc_ativos:412, attrition_ytd:5.8, he_horas_ytd:10683, vagas_abertas:22}},
+            {liderado:'J. ALBERTO',          values:{hc_ativos:355, attrition_ytd:6.9, he_horas_ytd:7649,  vagas_abertas:28}},
+            {liderado:'F. ORRIGO',           values:{hc_ativos:264, attrition_ytd:7.2, he_horas_ytd:5067,  vagas_abertas:18}},
+            {liderado:'R. SILVA',            values:{hc_ativos:205, attrition_ytd:5.4, he_horas_ytd:3443,  vagas_abertas:16}}
+          ]
+        }
+      },
+      desligamentos: {
+        kpis: {
+          hc_demitidos:      { value:18,   mom:{tipo:'perc',delta:20.0}, yoy:{tipo:'perc',delta:-10.0}, is_bad:true },
+          attrition_mensal:  { value:1.46, mom:{tipo:'pp',delta:0.18},   yoy:{tipo:'pp',delta:-0.3}, is_bad:true },
+          attrition_ytd:     { value:6.39, mom:{tipo:'pp',delta:0.92},   yoy:{tipo:'pp',delta:1.7}, is_bad:true },
+          desl_voluntarios:  { value:11,   mom:{tipo:'perc',delta:37.5}, yoy:null, is_bad:true }
+        },
+        desligados_tipo: { labels:["Voluntário","Involuntário","Término de Contrato"], values:[11,5,2] },
+        representatividade_demissoes: { labels:["Mulheres","PCD","50+"], values:[38.9,5.6,11.1] },
+        insights: [
+          "Desligamentos voluntários (11) subiram 37,5% no mês e já são quase o dobro dos involuntários.",
+          "Mulheres representam 38,9% dos desligados do mês, acima da representatividade delas no quadro ativo.",
+          "Attrition mensal (1,46%) subiu 0,18 p.p. no mês, mas está 0,3 p.p. abaixo do mesmo mês do ano passado."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'hc_demitidos', label:'Demitidos', fmt:'int'},
+            {key:'attrition_mensal', label:'Attrition Mensal', fmt:'perc'},
+            {key:'desl_voluntarios', label:'Voluntários', fmt:'int'},
+            {key:'desl_involuntarios', label:'Involuntários', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{hc_demitidos:4, attrition_mensal:0.97, desl_voluntarios:3, desl_involuntarios:1}},
+            {liderado:'J. ALBERTO',          values:{hc_demitidos:7, attrition_mensal:1.97, desl_voluntarios:4, desl_involuntarios:2}},
+            {liderado:'F. ORRIGO',           values:{hc_demitidos:5, attrition_mensal:1.89, desl_voluntarios:3, desl_involuntarios:1}},
+            {liderado:'R. SILVA',            values:{hc_demitidos:2, attrition_mensal:0.98, desl_voluntarios:1, desl_involuntarios:1}}
+          ]
+        }
+      },
+      diversidade: {
+        kpis: {
+          perc_mulheres: { value:38.8, mom:{tipo:'pp',delta:0.2}, yoy:{tipo:'pp',delta:1.4} },
+          perc_pcd:      { value:4.9,  mom:{tipo:'pp',delta:0.0}, yoy:{tipo:'pp',delta:0.3} },
+          perc_mais50:   { value:8.5,  mom:{tipo:'pp',delta:0.1}, yoy:{tipo:'pp',delta:0.6} },
+          tempo_empresa: { value:4.2,  mom:{tipo:'perc',delta:0.5}, yoy:{tipo:'perc',delta:4.8} }
+        },
+        modelos_trabalho: { labels:["Remoto Predominante","Híbrido","Híbrido Serviços"], values:[1042,84,110] },
+        composicao: { labels:["Homens","Mulheres","PCD","50+","Minorias"], values:[756,480,61,105,290] },
+        insights: [
+          "Modelo remoto predominante concentra 84% do headcount ativo da VP, estável no mês.",
+          "Representatividade de mulheres (38,8%) avançou 1,4 p.p. na comparação anual.",
+          "PCD (4,9%) segue estagnado no mês, sem variação frente a junho."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'homens', label:'Homens', fmt:'int'},
+            {key:'mulheres', label:'Mulheres', fmt:'int'},
+            {key:'pcd', label:'PCD', fmt:'int'},
+            {key:'mais50', label:'50+', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{homens:248, mulheres:164, pcd:22, mais50:38}},
+            {liderado:'J. ALBERTO',          values:{homens:213, mulheres:142, pcd:16, mais50:29}},
+            {liderado:'F. ORRIGO',           values:{homens:158, mulheres:106, pcd:12, mais50:22}},
+            {liderado:'R. SILVA',            values:{homens:137, mulheres:68,  pcd:11, mais50:16}}
+          ]
+        }
+      },
+      horas_extras: {
+        kpis: {
+          he_horas_mes:     { value:3820,   mom:{tipo:'perc',delta:11.5}, yoy:{tipo:'perc',delta:18.2}, is_bad:true },
+          he_valor_mes:     { value:198500, mom:{tipo:'perc',delta:9.7},  yoy:{tipo:'perc',delta:16.4}, is_bad:true },
+          he_colaboradores: { value:210,    mom:{tipo:'perc',delta:4.0},  yoy:null, is_bad:true },
+          he_eventos:       { value:640,    mom:{tipo:'perc',delta:6.1},  yoy:null, is_bad:true }
+        },
+        he_por_liderado: { labels:["M. Rolli","J. Alberto","F. Orrigo","R. Silva"], values:[10683,7649,5067,3443] },
+        he_ytd_trend: { labels:["Abr/26","Mai/26","Jun/26","Jul/26"], values:[28500,33800,38200,42800] },
+        insights: [
+          "Horas extras YTD aceleraram no trimestre, de 28.500h em abril para 42.800h em julho.",
+          "Valor de HE do mês (R$ 198.500) subiu 9,7% frente a junho, acompanhando o volume de horas.",
+          "210 colaboradores registraram HE no mês, concentrados majoritariamente sob M. Rolli."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'he_horas_mes', label:'HE (mês)', fmt:'hours'},
+            {key:'he_valor_mes', label:'Valor HE (mês)', fmt:'moeda'},
+            {key:'he_colaboradores', label:'Colaboradores c/ HE', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{he_horas_mes:1420, he_valor_mes:73800, he_colaboradores:68}},
+            {liderado:'J. ALBERTO',          values:{he_horas_mes:1100, he_valor_mes:57200, he_colaboradores:58}},
+            {liderado:'F. ORRIGO',           values:{he_horas_mes:780,  he_valor_mes:40600, he_colaboradores:48}},
+            {liderado:'R. SILVA',            values:{he_horas_mes:520,  he_valor_mes:26900, he_colaboradores:36}}
+          ]
+        }
+      },
+      remuneracao: {
+        kpis: {
+          massa:            { value:8950000, mom:{tipo:'perc',delta:1.2},  yoy:{tipo:'perc',delta:7.8} },
+          headcount:        { value:1236,    mom:{tipo:'perc',delta:1.8},  yoy:{tipo:'perc',delta:6.4} },
+          ips_medio:        { value:0.98,    mom:{tipo:'perc',delta:-0.5}, yoy:{tipo:'perc',delta:1.0} },
+          perc_ips_menor80: { value:7.4,     mom:{tipo:'pp',delta:-0.3},   yoy:{tipo:'pp',delta:-1.1}, is_bad:true }
+        },
+        massa_por_liderado: { labels:["M. Rolli","J. Alberto","F. Orrigo","R. Silva"], values:[3100000,2400000,1850000,1600000] },
+        ips_distribuicao: { labels:["IPS < 0,8","IPS 0,8–1,2","IPS > 1,2"], values:[92,980,164] },
+        insights: [
+          "IPS médio da VP (0,98) recuou levemente no mês (-0,5%), mas segue dentro da faixa saudável.",
+          "% com IPS < 0,8 caiu 1,1 p.p. na comparação anual — menos gente abaixo da tabela de referência.",
+          "Massa salarial concentrada em M. Rolli e J. Alberto, que juntos somam ~61% do total da VP."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'massa', label:'Massa Salarial', fmt:'moeda'},
+            {key:'headcount', label:'Headcount', fmt:'int'},
+            {key:'ips_medio', label:'IPS Médio', fmt:'float'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{massa:3100000, headcount:412, ips_medio:0.99}},
+            {liderado:'J. ALBERTO',          values:{massa:2400000, headcount:355, ips_medio:0.97}},
+            {liderado:'F. ORRIGO',           values:{massa:1850000, headcount:264, ips_medio:0.96}},
+            {liderado:'R. SILVA',            values:{massa:1600000, headcount:205, ips_medio:1.00}}
+          ]
+        }
+      },
+      vagas: {
+        kpis: {
+          vagas_abertas:    { value:84, mom:{tipo:'perc',delta:-4.5}, yoy:null },
+          vagas_concluidas: { value:36, mom:{tipo:'perc',delta:12.5}, yoy:null },
+          vagas_canceladas: { value:4,  mom:{tipo:'perc',delta:33.3}, yoy:null, is_bad:true },
+          sla_medio:        { value:32, mom:{tipo:'perc',delta:-3.0}, yoy:null, is_bad:true }
+        },
+        vagas_por_tipo: { labels:["Interno","Externo","Efetivação"], values:[9,22,5] },
+        vagas_por_liderado: { labels:["M. Rolli","J. Alberto","F. Orrigo","R. Silva"], values:[30,24,18,12] },
+        insights: [
+          "Recrutamento externo domina as vagas concluídas (22 de 36), reduzindo o peso da movimentação interna.",
+          "SLA médio caiu 3% no mês, para 32 dias — melhora discreta no tempo de preenchimento.",
+          "4 vagas canceladas no período (+33% vs. junho) — baixo volume absoluto, mas vale observar a tendência."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'vagas_abertas', label:'Abertas', fmt:'int'},
+            {key:'vagas_concluidas', label:'Concluídas', fmt:'int'},
+            {key:'vagas_canceladas', label:'Canceladas', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'M. ROLLI (própria)', values:{vagas_abertas:22, vagas_concluidas:12, vagas_canceladas:1}},
+            {liderado:'J. ALBERTO',          values:{vagas_abertas:28, vagas_concluidas:10, vagas_canceladas:2}},
+            {liderado:'F. ORRIGO',           values:{vagas_abertas:18, vagas_concluidas:8,  vagas_canceladas:1}},
+            {liderado:'R. SILVA',            values:{vagas_abertas:16, vagas_concluidas:6,  vagas_canceladas:0}}
+          ]
+        }
+      }
+};
+/* @@REPORT_DATA_END@@ */
+/* ===== BLOCO REMOVIDO: exemplo antigo de segunda VP (ANGELA GHELLER TELLES) =====
+   Mantido comentado só como referência de schema; um arquivo real = 1 VP.
+        kpis: {
+          perc_mulheres: { value:42.1, mom:{tipo:'pp',delta:0.3}, yoy:{tipo:'pp',delta:1.9} },
+          perc_pcd:      { value:5.8,  mom:{tipo:'pp',delta:0.1}, yoy:{tipo:'pp',delta:0.4} },
+          perc_mais50:   { value:10.2, mom:{tipo:'pp',delta:0.2}, yoy:{tipo:'pp',delta:0.9} },
+          tempo_empresa: { value:5.1,  mom:{tipo:'perc',delta:0.8}, yoy:{tipo:'perc',delta:5.2} }
+        },
+        modelos_trabalho: { labels:["Remoto Predominante","Híbrido","Presencial"], values:[1980,890,526] },
+        composicao: { labels:["Homens","Mulheres","PCD","50+","Minorias"], values:[1966,1430,197,346,780] },
+        insights: [
+          "Modelo presencial tem peso maior aqui (15,5%) do que na média das demais VPs.",
+          "Tempo médio de empresa (5,1 anos) é o mais alto entre as áreas comparadas, com leve alta no mês.",
+          "PCD (5,8%) segue acima do benchmark interno, com avanço de 0,4 p.p. no ano."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'homens', label:'Homens', fmt:'int'},
+            {key:'mulheres', label:'Mulheres', fmt:'int'},
+            {key:'pcd', label:'PCD', fmt:'int'},
+            {key:'mais50', label:'50+', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'A. GHELLER TELLES (própria)', values:{homens:568, mulheres:412, pcd:57, mais50:99}},
+            {liderado:'R. COSTA',                     values:{homens:533, mulheres:387, pcd:53, mais50:93}},
+            {liderado:'P. LIMA',                      values:{homens:475, mulheres:345, pcd:47, mais50:83}},
+            {liderado:'V. ARAÚJO',                    values:{homens:390, mulheres:286, pcd:40, mais50:71}}
+          ]
+        }
+      },
+      horas_extras: {
+        kpis: {
+          he_horas_mes:     { value:1580, mom:{tipo:'perc',delta:8.2},  yoy:{tipo:'perc',delta:14.5}, is_bad:true },
+          he_valor_mes:     { value:89200, mom:{tipo:'perc',delta:7.1}, yoy:{tipo:'perc',delta:12.9}, is_bad:true },
+          he_colaboradores: { value:410, mom:{tipo:'perc',delta:3.5},  yoy:null, is_bad:true },
+          he_eventos:       { value:1120, mom:{tipo:'perc',delta:5.0}, yoy:null, is_bad:true }
+        },
+        he_por_liderado: { labels:["R. Costa","P. Lima","V. Araújo","A. G. Telles"], values:[6200,4800,3900,2837] },
+        he_ytd_trend: { labels:["Abr/26","Mai/26","Jun/26","Jul/26"], values:[11200,13500,15800,17737] },
+        insights: [
+          "Horas extras YTD cresceram 58% entre abril e julho, ritmo de alta consistente.",
+          "410 colaboradores com HE no mês, maior base entre as VPs analisadas.",
+          "R. Costa lidera o volume de horas extras (6.200h no ano) entre os liderados diretos."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'he_horas_mes', label:'HE (mês)', fmt:'hours'},
+            {key:'he_valor_mes', label:'Valor HE (mês)', fmt:'moeda'},
+            {key:'he_colaboradores', label:'Colaboradores c/ HE', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'A. GHELLER TELLES (própria)', values:{he_horas_mes:290, he_valor_mes:16400, he_colaboradores:64}},
+            {liderado:'R. COSTA',                     values:{he_horas_mes:610, he_valor_mes:34500, he_colaboradores:132}},
+            {liderado:'P. LIMA',                      values:{he_horas_mes:450, he_valor_mes:25400, he_colaboradores:112}},
+            {liderado:'V. ARAÚJO',                    values:{he_horas_mes:230, he_valor_mes:12900, he_colaboradores:102}}
+          ]
+        }
+      },
+      remuneracao: {
+        kpis: {
+          massa:            { value:21400000, mom:{tipo:'perc',delta:0.8}, yoy:{tipo:'perc',delta:6.9} },
+          headcount:        { value:3396,      mom:{tipo:'perc',delta:0.9}, yoy:{tipo:'perc',delta:4.1} },
+          ips_medio:        { value:1.02,      mom:{tipo:'perc',delta:0.2}, yoy:{tipo:'perc',delta:1.5} },
+          perc_ips_menor80: { value:5.1,       mom:{tipo:'pp',delta:-0.1}, yoy:{tipo:'pp',delta:-0.8}, is_bad:true }
+        },
+        massa_por_liderado: { labels:["R. Costa","P. Lima","V. Araújo","A. G. Telles"], values:[7200000,6100000,5300000,2800000] },
+        ips_distribuicao: { labels:["IPS < 0,8","IPS 0,8–1,2","IPS > 1,2"], values:[173,2890,333] },
+        insights: [
+          "IPS médio (1,02) indica remuneração levemente acima da tabela, subindo 1,5% na comparação anual.",
+          "Apenas 5,1% do headcount está abaixo de IPS 0,8 — menor incidência entre as VPs comparadas.",
+          "R. Costa e P. Lima concentram 62% da massa salarial total da VP."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'massa', label:'Massa Salarial', fmt:'moeda'},
+            {key:'headcount', label:'Headcount', fmt:'int'},
+            {key:'ips_medio', label:'IPS Médio', fmt:'float'}
+          ],
+          rows: [
+            {liderado:'A. GHELLER TELLES (própria)', values:{massa:2800000, headcount:980, ips_medio:1.03}},
+            {liderado:'R. COSTA',                     values:{massa:7200000, headcount:920, ips_medio:1.01}},
+            {liderado:'P. LIMA',                      values:{massa:6100000, headcount:820, ips_medio:1.02}},
+            {liderado:'V. ARAÚJO',                    values:{massa:5300000, headcount:676, ips_medio:1.00}}
+          ]
+        }
+      },
+      vagas: {
+        kpis: {
+          vagas_abertas:    { value:271, mom:{tipo:'perc',delta:6.7}, yoy:null },
+          vagas_concluidas: { value:58,  mom:{tipo:'perc',delta:-3.3}, yoy:null },
+          vagas_canceladas: { value:12,  mom:{tipo:'perc',delta:20.0}, yoy:null, is_bad:true },
+          sla_medio:        { value:41,  mom:{tipo:'perc',delta:2.5}, yoy:null, is_bad:true }
+        },
+        vagas_por_tipo: { labels:["Interno","Externo","Efetivação"], values:[14,38,6] },
+        vagas_por_liderado: { labels:["R. Costa","P. Lima","V. Araújo","A. G. Telles"], values:[95,80,64,32] },
+        insights: [
+          "271 vagas abertas é o maior volume entre as VPs — priorizar acompanhamento de SLA.",
+          "SLA médio de 41 dias subiu 2,5% no mês, acima do observado em Michelle Rolli (32 dias).",
+          "12 vagas canceladas no período (+20% no mês), quase o triplo do observado em outras áreas."
+        ],
+        tabela_liderados: {
+          columns: [
+            {key:'vagas_abertas', label:'Abertas', fmt:'int'},
+            {key:'vagas_concluidas', label:'Concluídas', fmt:'int'},
+            {key:'vagas_canceladas', label:'Canceladas', fmt:'int'}
+          ],
+          rows: [
+            {liderado:'A. GHELLER TELLES (própria)', values:{vagas_abertas:62, vagas_concluidas:14, vagas_canceladas:2}},
+            {liderado:'R. COSTA',                     values:{vagas_abertas:95, vagas_concluidas:22, vagas_canceladas:5}},
+            {liderado:'P. LIMA',                      values:{vagas_abertas:80, vagas_concluidas:16, vagas_canceladas:3}},
+            {liderado:'V. ARAÚJO',                    values:{vagas_abertas:34, vagas_concluidas:6,  vagas_canceladas:2}}
+          ]
+        }
+      }
+===== FIM DO BLOCO REMOVIDO ===== */
+
+/* ============================================================================
+   METADADOS DE CADA SEÇÃO — rótulos, ícones e tipos de gráfico
+   ========================================================================== */
+const SECTIONS = {
+  overview: {
+    title: "Visão Geral", subtitle: "Panorama consolidado da VP selecionada",
+    kpis: [
+      {key:'hc_ativos', label:'Headcount (Ativos)', icon:'fa-users', fmt:'int', scope:'mes'},
+      {key:'attrition_ytd', label:'Attrition Acumulado', icon:'fa-door-open', fmt:'perc', scope:'ytd'},
+      {key:'he_horas_ytd', label:'Horas Extras', icon:'fa-clock', fmt:'hours', scope:'ytd'},
+      {key:'vagas_abertas', label:'Vagas Abertas', icon:'fa-briefcase', fmt:'int', scope:'mes'}
+    ],
+    // Sub-abas da Visão Geral = SUB-PÁGINAS: cada tema tem seus cards, gráficos e tabela por liderado.
+    // Nos cards a comparação é SEMPRE contra a empresa toda (nunca MoM/YoY).
+    // scope: 'mes' = valor do mês de referência | 'ytd' = acumulado do ano | 'sem' = acumulado do semestre | 'acum' = acumulado (VP)
+    // chaves (tema.key / kpi.key) precisam bater com REPORT.overview.temas do backend.
+    temas: [
+      { key:'desligamentos_retencao', label:'Desligamentos & Retenção', tableTitle:'Desligamentos & Retenção', kpis:[
+          {key:'attrition_geral', label:'Attrition Geral', icon:'fa-door-open', fmt:'perc', scope:'mes'},
+          {key:'attrition_voluntario', label:'Attrition Voluntário', icon:'fa-arrow-right-from-bracket', fmt:'perc', scope:'mes'},
+          {key:'attrition_pcd', label:'Attrition PCD', icon:'fa-wheelchair', fmt:'perc', scope:'mes'},
+          {key:'meta_retencao_l_superior', label:'Meta Retenção L. Superior Analista III+', icon:'fa-bullseye', fmt:'perc', scope:'sem'},
+          {key:'retencao_l_superior_geral', label:'Retenção L. Superior Geral', icon:'fa-shield-halved', fmt:'perc', scope:'acum'},
+          {key:'retencao_ilp_destaques', label:'Retenção ILP Destaques', icon:'fa-star', fmt:'perc', scope:'acum'},
+        ],
+        charts:[
+          {id:'c1', kind:'line-perc', title:'Evolução do Attrition Mensal', subtitle:'Desligados do mês ÷ ativos do mês anterior (não acumulado) — varia com os liderados selecionados', dataKey:'attrition_evolution', scope:'trend'},
+          {id:'c2', kind:'donut', title:'Desligamentos por Tipo', subtitle:'Voluntário x Involuntário x Término de contrato', dataKey:'desligados_tipo', scope:'bars'}
+        ]},
+      { key:'diversidade_representatividade', label:'Diversidade & Representatividade', tableTitle:'Diversidade & Representatividade', kpis:[
+          {key:'perc_aprendizes', label:'% Aprendizes', icon:'fa-graduation-cap', fmt:'perc', scope:'mes'},
+          {key:'perc_pcd', label:'% Pessoas com Deficiência', icon:'fa-wheelchair', fmt:'perc', scope:'mes'},
+          {key:'perc_grupos_etnicos', label:'% Grupos Étnicos Minorizados', icon:'fa-people-group', fmt:'perc', scope:'mes'},
+          {key:'perc_mulheres', label:'% Mulheres', icon:'fa-venus', fmt:'perc', scope:'mes'},
+          {key:'perc_mulheres_lideranca', label:'% Mulheres na Liderança', icon:'fa-crown', fmt:'perc', scope:'mes'},
+          {key:'perc_mais50', label:'% 50+', icon:'fa-user-clock', fmt:'perc', scope:'mes'},
+        ],
+        charts:[
+          {id:'c1', kind:'bar-h', title:'Composição de Quadro', subtitle:'Headcount por grupo (mês atual)', dataKey:'composicao', scope:'bars'},
+          {id:'c2', kind:'donut', title:'Modelos de Trabalho', subtitle:'Distribuição da equipe ativa (mês atual)', dataKey:'modelos_trabalho', scope:'bars'}
+        ]},
+      { key:'remuneracao_ips', label:'Remuneração & IPS', tableTitle:'Remuneração & IPS', kpis:[
+          {key:'ips_medio_geral', label:'IPS Médio Geral', icon:'fa-scale-balanced', fmt:'float', scope:'mes'},
+          {key:'ips_medio_feminino', label:'IPS Médio Feminino', icon:'fa-venus', fmt:'float', scope:'mes'},
+          {key:'ips_medio_masculino', label:'IPS Médio Masculino', icon:'fa-mars', fmt:'float', scope:'mes'},
+        ],
+        charts:[
+          {id:'c1', kind:'bar-v', title:'Massa Salarial por Liderança', subtitle:'Distribuição entre liderados diretos (mês atual)', dataKey:'massa_por_liderado', moeda:true, scope:'ranking'},
+          {id:'c2', kind:'donut', title:'Distribuição de IPS', subtitle:'Headcount por faixa de IPS (mês atual)', dataKey:'ips_distribuicao', scope:'ips'}
+        ]},
+      { key:'jornada_horas_extras', label:'Jornada & Horas Extras', tableTitle:'Jornada & Horas Extras', kpis:[
+          {key:'he_valor_pago', label:'Horas Extras Pagas (R$)', icon:'fa-sack-dollar', fmt:'moeda', scope:'mes'},
+          {key:'he_qtd_pago', label:'Horas Extras Pagas (Qtd)', icon:'fa-clock', fmt:'hours', scope:'mes'},
+          {key:'hc_interjornada', label:'HC Descumprimento Interjornada', icon:'fa-bed', fmt:'int', scope:'mes'},
+          {key:'ocorrencias_interjornada', label:'Ocorrências Interjornada', icon:'fa-triangle-exclamation', fmt:'int', scope:'mes'},
+          {key:'hc_2h_mais', label:'HC Eventos 2H+', icon:'fa-hourglass-half', fmt:'int', scope:'mes'},
+          {key:'ocorrencias_2h_mais', label:'Ocorrências Eventos 2H+', icon:'fa-triangle-exclamation', fmt:'int', scope:'mes'},
+        ],
+        charts:[
+          {id:'c1', kind:'line-int', title:'Evolução de Horas Extras (mês)', subtitle:'Horas extras pagas mês a mês — varia com os liderados selecionados', dataKey:'he_mes_trend', scope:'trend'},
+          {id:'c2', kind:'bar-v', title:'Horas Extras por Liderança', subtitle:'Maiores volumes de HE entre os liderados diretos (mês atual)', dataKey:'he_por_liderado', scope:'ranking'}
+        ]},
+      // Vagas: sub-página organizada em GRUPOS (hero YTD x YoY, diversidade, andamento, pesquisa) em vez de uma grade única.
+      // group.type: 'hero' (barras YTD atual x ano anterior + origem) | 'cards' (cards de KPI, como nos demais temas)
+      // k.abs = mostra "n de total" (cards de % que vêm de ratio) | k.fmt 'nps' = número com 1 casa, sem %
+      { key:'vagas', label:'Vagas', tableTitle:'Vagas',
+        groups:[
+          { type:'hero', title:'Vagas Fechadas', subtitle:'Comparativo Anual (YoY) e Origem de Fechamentos',
+            main:'vagas_fechadas_ytd', total:'movimentos_total',
+            origem:[
+              {key:'origem_externo', label:'Externo (RE)', color:'#00ffd4'},
+              {key:'origem_interno', label:'Interno (RI)', color:'#a44dff'},
+              {key:'origem_encarreiramento', label:'Encarreiramento', color:'#ff8900'},
+              {key:'origem_efetivacao', label:'Efetivação', color:'#ffffff'},
+            ]},
+          { type:'cards', cols:4, title:'Diversidade nas Vagas Concluídas', subtitle:'Quanto cada marcador representa do total de vagas concluídas no ano (YTD)', kpis:[
+              {key:'concl_mulheres', label:'% Mulheres', icon:'fa-venus', fmt:'perc', scope:'ytd', abs:true},
+              {key:'concl_etnico', label:'% Grupos Étnicos Minorizados', icon:'fa-people-group', fmt:'perc', scope:'ytd', abs:true},
+              {key:'concl_pcd', label:'% Pessoas com Deficiência', icon:'fa-wheelchair', fmt:'perc', scope:'ytd', abs:true},
+              {key:'concl_50mais', label:'% 50+', icon:'fa-user-clock', fmt:'perc', scope:'ytd', abs:true},
+            ]},
+          { type:'cards', cols:4, title:'Vagas em Andamento', subtitle:'Foto do mês de referência (canceladas = acumulado do ano)', kpis:[
+              {key:'vagas_abertas', label:'Vagas Abertas', icon:'fa-briefcase', fmt:'int', scope:'mes'},
+              {key:'vagas_pendentes', label:'Pendentes de Aprovação', icon:'fa-hourglass-half', fmt:'int', scope:'mes'},
+              {key:'vagas_suspensas', label:'Suspensas / Congeladas', icon:'fa-pause', fmt:'int', scope:'mes'},
+              {key:'vagas_canceladas_ytd', label:'Vagas Canceladas', icon:'fa-circle-xmark', fmt:'int', scope:'ytd'},
+            ]},
+          { type:'sla', title:'SLA', key:'sla_medio', trend:'sla_trend' },
+          { type:'cards', title:'Resultados da Pesquisa — Gestores', subtitle:'Favorabilidade do processo seletivo e NPS Gestor, medidos por Vice-Presidência (não variam com o filtro de liderados)', kpis:[
+              {key:'pesq_nps', label:'NPS Gestor', icon:'fa-face-smile', fmt:'nps', scope:'mes'},
+              {key:'pesq_respondentes', label:'Respondentes', icon:'fa-clipboard-user', fmt:'int', scope:'mes'},
+              {key:'pesq_requisitos', label:'Fav. Requisitos Atendidos', icon:'fa-list-check', fmt:'perc', scope:'mes'},
+              {key:'pesq_nitidez', label:'Fav. Nitidez do Processo', icon:'fa-eye', fmt:'perc', scope:'mes'},
+              {key:'pesq_qualidade_cand', label:'Fav. Qualidade dos Candidatos', icon:'fa-user-check', fmt:'perc', scope:'mes'},
+              {key:'pesq_diversidade_cand', label:'Fav. Diversidade dos Candidatos', icon:'fa-people-group', fmt:'perc', scope:'mes'},
+              {key:'pesq_atendimento', label:'Fav. Qualidade do Atendimento', icon:'fa-headset', fmt:'perc', scope:'mes'},
+            ]},
+        ],
+        charts:[
+          {id:'c1', kind:'line-int', title:'Evolução do Acumulado de Vagas Fechadas', subtitle:'YTD mês a mês (externo + interno) — varia com os liderados selecionados', dataKey:'fechadas_ytd_trend', scope:'trend'},
+          {id:'c2', kind:'bar-v', title:'Vagas Fechadas por Liderança', subtitle:'Acumulado do ano por liderado direto (YTD)', dataKey:'fechadas_por_liderado', scope:'ranking', ytd:true}
+        ]},
+    ]
+  },
+  desligamentos: {
+    title: "Desligamentos", subtitle: "Volume, tipo e representatividade das saídas do período",
+    kpis: [
+      {key:'hc_demitidos', label:'Demitidos (mês)', icon:'fa-user-slash', fmt:'int'},
+      {key:'attrition_mensal', label:'Attrition Mensal', icon:'fa-arrow-trend-down', fmt:'perc'},
+      {key:'attrition_ytd', label:'Attrition YTD', icon:'fa-calendar-days', fmt:'perc'},
+      {key:'desl_voluntarios', label:'Desligamentos Voluntários', icon:'fa-person-walking-arrow-right', fmt:'int'}
+    ],
+    charts:[
+      {id:'c1', kind:'bar-v', title:'Desligamentos por Tipo', subtitle:'Voluntário x Involuntário x Término de contrato (mês atual)', dataKey:'desligados_tipo', scope:'bars'},
+      {id:'c2', kind:'bar-h', title:'Representatividade nas Demissões', subtitle:'% de mulheres, PCD e 50+ entre os desligados (mês atual)', dataKey:'representatividade_demissoes', suffix:'%', scope:'bars'}
+    ]
+  },
+  diversidade: {
+    title: "Diversidade", subtitle: "Composição de quadro e modelo de trabalho",
+    kpis: [
+      {key:'perc_mulheres', label:'Representatividade Mulheres', icon:'fa-venus', fmt:'perc'},
+      {key:'perc_pcd', label:'Representatividade PCD', icon:'fa-wheelchair', fmt:'perc'},
+      {key:'perc_mais50', label:'Representatividade 50+', icon:'fa-user-clock', fmt:'perc'},
+      {key:'tempo_empresa', label:'Tempo Médio de Empresa (anos)', icon:'fa-hourglass-half', fmt:'float'}
+    ],
+    charts:[
+      {id:'c1', kind:'donut', title:'Modelos de Trabalho', subtitle:'Distribuição da equipe ativa (mês atual)', dataKey:'modelos_trabalho', scope:'bars'},
+      {id:'c2', kind:'bar-h', title:'Composição de Quadro', subtitle:'Headcount por grupo demográfico (mês atual)', dataKey:'composicao', scope:'bars'}
+    ]
+  },
+  horas_extras: {
+    title: "Horas Extras & Jornada", subtitle: "Volume, valor e evolução do banco de horas extras",
+    kpis: [
+      {key:'he_horas_mes', label:'Horas Extras (mês)', icon:'fa-clock', fmt:'hours'},
+      {key:'he_valor_mes', label:'Valor Horas Extras (mês)', icon:'fa-money-bill-wave', fmt:'moeda'},
+      {key:'he_colaboradores', label:'Colaboradores com HE', icon:'fa-user-group', fmt:'int'},
+      {key:'he_eventos', label:'Eventos de HE (mês)', icon:'fa-list-check', fmt:'int'}
+    ],
+    charts:[
+      {id:'c1', kind:'line-int', title:'Horas Extras (YTD)', subtitle:'Acumulado de horas extras mês a mês', dataKey:'he_ytd_trend', scope:'trend'},
+      {id:'c2', kind:'bar-v', title:'Horas Extras por Liderança', subtitle:'Maiores volumes entre os liderados diretos (mês atual)', dataKey:'he_por_liderado', scope:'ranking'}
+    ]
+  },
+  remuneracao: {
+    title: "Remuneração", subtitle: "Massa salarial e distribuição do IPS",
+    kpis: [
+      {key:'massa', label:'Massa Salarial', icon:'fa-sack-dollar', fmt:'moeda'},
+      {key:'headcount', label:'Headcount', icon:'fa-users', fmt:'int'},
+      {key:'ips_medio', label:'IPS Médio', icon:'fa-scale-balanced', fmt:'float'},
+      {key:'perc_ips_menor80', label:'% com IPS < 0,8', icon:'fa-triangle-exclamation', fmt:'perc'}
+    ],
+    charts:[
+      {id:'c1', kind:'bar-v', title:'Massa Salarial por Liderança', subtitle:'Distribuição entre liderados diretos (mês atual)', dataKey:'massa_por_liderado', moeda:true, scope:'ranking'},
+      {id:'c2', kind:'donut', title:'Distribuição de IPS', subtitle:'Headcount por faixa de IPS (mês atual)', dataKey:'ips_distribuicao', scope:'ips'}
+    ]
+  },
+  vagas: {
+    title: "Vagas & Movimentações", subtitle: "Abertura, conclusão e SLA de recrutamento",
+    kpis: [
+      {key:'vagas_abertas', label:'Vagas Abertas', icon:'fa-briefcase', fmt:'int'},
+      {key:'vagas_concluidas', label:'Vagas Concluídas', icon:'fa-circle-check', fmt:'int'},
+      {key:'vagas_canceladas', label:'Vagas Canceladas', icon:'fa-circle-xmark', fmt:'int'},
+      {key:'sla_medio', label:'SLA Médio (dias)', icon:'fa-stopwatch', fmt:'int'}
+    ],
+    charts:[
+      {id:'c1', kind:'donut', title:'Vagas Concluídas por Tipo', subtitle:'Interno x Externo x Efetivação (mês atual)', dataKey:'vagas_por_tipo', scope:'bars'},
+      {id:'c2', kind:'bar-h', title:'Vagas por Liderança', subtitle:'Vagas concluídas por liderado direto (mês atual)', dataKey:'vagas_por_liderado', scope:'ranking'}
+    ]
+  }
+};
+
+// Paleta TOTVS: Roxo, Rosa, Azul, Verde, Laranja, Limão (secundária + terciárias oficiais)
+const PALETTE = ['#a44dff','#ff009e','#00dbff','#00ffd4','#ff8900','#d9ff65'];
+Chart.defaults.font.family = "Verdana, Geneva, Tahoma, sans-serif";
+Chart.defaults.color = '#94a2a9';
+
+let currentSection = 'overview';
+let currentTema = null;
+let selectedLideres = new Set(REPORT.liderados);
+const chartRegistry = {};
+
+/* Etiquetas de periodicidade (o que cada número representa no tempo) */
+const KPI_SCOPES = {
+  mes:  {txt:'MÊS',            cls:'',          tip:'Valor do mês de referência (não acumulado).'},
+  ytd:  {txt:'YTD',            cls:'scope-ytd', tip:'Acumulado do ano (YTD) até o mês de referência.'},
+  sem:  {txt:'ACUM. SEMESTRE', cls:'scope-sem', tip:'Acumulado do semestre até o mês de referência.'},
+  acum: {txt:'ACUMULADO',      cls:'scope-ytd', tip:'Acumulado no período, calculado para a Vice-Presidência inteira.'},
+};
+function scopeTag(scope){
+  const s = KPI_SCOPES[scope];
+  return s ? `<span class="kpi-scope ${s.cls}" title="${s.tip}">${s.txt}</span>` : '';
+}
+
+function fmt(value, type){
+  if (value === undefined || value === null) return '-';
+  switch(type){
+    case 'int': return Number(value).toLocaleString('pt-BR');
+    case 'perc': return value.toFixed(2).replace('.', ',') + '%';
+    case 'float': return value.toFixed(2).replace('.', ',');
+    case 'dias': return Math.round(value).toLocaleString('pt-BR') + (Math.round(value) === 1 ? ' dia' : ' dias');
+    case 'nps': return value.toFixed(1).replace('.', ',');
+    case 'hours': return Number(value).toLocaleString('pt-BR') + 'h';
+    case 'moeda': return 'R$ ' + Number(value).toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
+    default: return value;
+  }
+}
+
+function fmtDelta(delta, tipo){
+  const sinal = delta > 0 ? '+' : '';
+  if (tipo === 'pp') return `${sinal}${delta.toFixed(2).replace('.', ',')} p.p.`;
+  return `${sinal}${delta.toFixed(1).replace('.', ',')}%`;
+}
+
+function varClass(delta, isBad){
+  if (delta === 0) return 'flat';
+  const subiu = delta > 0;
+  const ruim = isBad ? subiu : !subiu;
+  return ruim ? (subiu ? 'up-bad' : 'down-bad') : (subiu ? 'up-good' : 'down-good');
+}
+
+function renderVarBadge(tagLabel, variacao, isBad, fmtTipo){
+  if (!variacao) return `<span class="kpi-var flat"><span class="tag">${tagLabel}</span> sem hist.</span>`;
+  const seta = variacao.delta > 0 ? '▲' : (variacao.delta < 0 ? '▼' : '—');
+  const cls = varClass(variacao.delta, !!isBad);
+  const anteriorTxt = (variacao.anterior !== undefined && variacao.anterior !== null && fmtTipo)
+    ? ` <span class="kpi-var-abs">(${fmt(variacao.anterior, fmtTipo)})</span>` : '';
+  return `<span class="kpi-var ${cls}"><span class="tag">${tagLabel}</span> ${seta} ${fmtDelta(variacao.delta, variacao.tipo)}${anteriorTxt}</span>`;
+}
+
+function populateLideradoFilter(){
+  const list = document.getElementById('liderList');
+  list.innerHTML = '';
+  REPORT.liderados.forEach(nome=>{
+    const id = 'lid_' + nome.replace(/[^a-zA-Z0-9]/g,'_');
+    const item = document.createElement('label');
+    item.className = 'lider-item';
+    item.innerHTML = `<input type="checkbox" id="${id}" checked> <span>${nome}</span>`;
+    item.querySelector('input').addEventListener('change', e=>{
+      if (e.target.checked) selectedLideres.add(nome); else selectedLideres.delete(nome);
+      updateToggleAllLabel();
+      renderSection(currentSection);
+    });
+    list.appendChild(item);
+  });
+  document.getElementById('vpBannerName').textContent = REPORT.nome_vp;
+  updateToggleAllLabel();
+  document.getElementById('toggleAllLideres').addEventListener('click', ()=>{
+    const allSelected = selectedLideres.size === REPORT.liderados.length;
+    selectedLideres = new Set(allSelected ? [] : REPORT.liderados);
+    list.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = !allSelected);
+    updateToggleAllLabel();
+    renderSection(currentSection);
+  });
+}
+
+function updateToggleAllLabel(){
+  const btn = document.getElementById('toggleAllLideres');
+  btn.textContent = selectedLideres.size === REPORT.liderados.length ? 'limpar' : 'selecionar todos';
+}
+
+/* ============================================================================
+   RECOMPUTE POR LIDERADO
+   Estas funções espelham EXATAMENTE as fórmulas de calcular_kpi()/calcular_variacao()
+   do notebook Python, aplicadas sobre "raw_liderados" (linhas cruas por liderado,
+   por período) que vêm no JSON. Isso garante que o valor filtrado bate com o que
+   sairia se o Python rodasse só com os liderados selecionados — não é aproximação.
+
+   KPIs cuja estratégia é 'vp_any'/'vp_any_perc' (kpi_meta.tipo === 'fixed') são
+   pré-calculados pelo SQL só no nível da VP inteira (ex.: attrition acumulado do
+   ano, que depende de meses decorridos e não é uma soma simples por liderado) —
+   esses NÃO são decomponíveis e continuam mostrando o total da VP, sinalizados
+   com a tag "VP" no card.
+   ========================================================================== */
+
+function calcularAgregado(rows, meta){
+  if (!meta || meta.tipo === 'fixed') return null;
+  if (meta.tipo === 'sum' || meta.tipo === 'sum_multi'){
+    return rows.reduce((a,r)=>a+(r[meta.col]||0), 0);
+  }
+  if (meta.tipo === 'ratio'){
+    const num = rows.reduce((a,r)=>a+(r[meta.num]||0), 0);
+    const den = rows.reduce((a,r)=>a+(r[meta.den]||0), 0);
+    return den ? Math.round((num/den)*10000)/100 : 0;
+  }
+  if (meta.tipo === 'mean'){
+    if (!rows.length) return 0;
+    return Math.round((rows.reduce((a,r)=>a+(r[meta.col]||0), 0) / rows.length) * 100) / 100;
+  }
+  if (meta.tipo === 'wavg'){
+    const pesoTotal = rows.reduce((a,r)=>a+(r[meta.peso]||0), 0);
+    if (!pesoTotal) return 0;
+    return Math.round((rows.reduce((a,r)=>a+(r[meta.col]||0)*(r[meta.peso]||0), 0) / pesoTotal) * 1000) / 1000;
+  }
+  if (meta.tipo === 'retencao_inversa'){
+    // Retenção = 1 - (numerador/denominador), ambos somáveis por liderado (espelha
+    // calcular_kpi() do Python para a estratégia 'retencao_inversa').
+    const num = rows.reduce((a,r)=>a+(r[meta.num]||0), 0);
+    const den = rows.reduce((a,r)=>a+(r[meta.den]||0), 0);
+    return den ? Math.round((1 - num/den) * 10000) / 100 : 0;
+  }
+  return null;
+}
+
+function calcularVariacaoJS(atual, comparativo, varTipo){
+  if (atual===null || atual===undefined || comparativo===null || comparativo===undefined) return null;
+  if (varTipo === 'pp') return { tipo:'pp', delta: Math.round((atual-comparativo)*100)/100, anterior: comparativo };
+  if (!comparativo) return null;
+  return { tipo:'perc', delta: Math.round(((atual-comparativo)/Math.abs(comparativo))*1000)/10, anterior: comparativo };
+}
+
+function linhasFiltradas(arr){
+  return (arr || []).filter(r => selectedLideres.has(r.liderado));
+}
+
+/* KPIs: recalcula value/MoM/YoY usando raw_liderados nos 3 períodos. */
+function recomputeKPIs(secData){
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  if (allSelected || !secData.kpi_meta) return secData.kpis;
+
+  const raw = secData.raw_liderados || {};
+  const rAtual = linhasFiltradas(raw.atual);
+  const rMes   = linhasFiltradas(raw.mes_anterior);
+  const rAno   = linhasFiltradas(raw.ano_anterior);
+
+  const result = {};
+  Object.entries(secData.kpis).forEach(([key, kpiOriginal])=>{
+    const meta = secData.kpi_meta[key];
+    if (!meta || meta.tipo === 'fixed'){ result[key] = kpiOriginal; return; }
+
+    const valorAtual = calcularAgregado(rAtual, meta);
+    const valorMes   = calcularAgregado(rMes, meta);
+    const valorAno   = calcularAgregado(rAno, meta);
+
+    result[key] = {
+      value: valorAtual,
+      mom: calcularVariacaoJS(valorAtual, valorMes, meta.var_tipo),
+      yoy: calcularVariacaoJS(valorAtual, valorAno, meta.var_tipo),
+      is_bad: kpiOriginal.is_bad,
+    };
+  });
+  return result;
+}
+
+/* ============================================================================
+   SUB-ABAS (TEMAS) DA VISÃO GERAL
+   Diferente de recomputeKPIs() acima (que compara MoM/YoY), aqui a comparação é
+   SEMPRE "vs. Empresa" (consolidado de todas as VPs no período atual, calculado
+   uma vez no Python e guardado em kpi_meta.empresa) -- nunca MoM/YoY, por decisão
+   do usuário. Reaproveita calcularAgregado/calcularVariacaoJS/renderVarBadge --
+   só troca o "comparativo" (de mês anterior/ano anterior para o valor da empresa)
+   e o rótulo do badge ('Empresa' em vez de 'MoM'/'YoY').
+   ========================================================================== */
+function recomputeTemaKPIs(temaData){
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  const rAtual = linhasFiltradas(temaData.raw_liderados && temaData.raw_liderados.atual);
+  const result = {};
+  Object.entries(temaData.kpis).forEach(([key, kpiOriginal])=>{
+    const meta = temaData.kpi_meta[key];
+    if (!meta || meta.tipo === 'fixed' || allSelected){ result[key] = kpiOriginal; return; }
+    const valorVP = calcularAgregado(rAtual, meta);
+    result[key] = {
+      value: valorVP,
+      vs_empresa: calcularVariacaoJS(valorVP, meta.empresa, meta.var_tipo),
+      meta: kpiOriginal.meta,
+      is_bad: kpiOriginal.is_bad,
+    };
+    if (meta.yoy){   // card com comparativo anual (ex.: Vagas Fechadas YTD): recalcula o ano anterior só dos liderados filtrados
+      const rAno = linhasFiltradas(temaData.raw_liderados && temaData.raw_liderados.ano_anterior);
+      const ref = rAno.length ? calcularAgregado(rAno, meta) : null;
+      result[key].yoy = calcularVariacaoJS(valorVP, ref, meta.var_tipo);
+      result[key].yoy_ref = ref;
+    }
+    if (kpiOriginal.mom !== undefined) result[key].mom = kpiOriginal.mom;
+  });
+  return result;
+}
+
+/* Card de KPI de um tema da Visão Geral. Variações exibidas:
+   - 'Empresa' (padrão) = VP/filtro x total da empresa (kpi_meta.comp === 'delta')
+   - 'x% do total da empresa' para contagens (comp === 'share')
+   - MoM / YoY quando o KPI traz esses campos (ex.: pesquisa de gestores) */
+function buildTemaKpiCard(k, kpis, temaData){
+  const kpiData = kpis[k.key] || {value:null, vs_empresa:null, meta:null, is_bad:false};
+  const kpiMeta = temaData.kpi_meta[k.key] || {};
+  const isFixed = kpiMeta.tipo === 'fixed';
+  const notaFixa = kpiMeta.nota === 'pesquisa'
+    ? 'Pesquisa respondida a nível de Vice-Presidência — não varia ao filtrar liderados.'
+    : 'Disponível só a nível de VP — ainda não há o total da empresa pronto pra essa métrica.';
+  const fixedTag = isFixed ? `<span class="fixed-badge" title="${notaFixa}">VP</span>` : '';
+
+  const badges = [];
+  if (kpiMeta.comp === 'delta' && !(isFixed && !kpiData.vs_empresa)){
+    badges.push(renderVarBadge('Empresa', kpiData.vs_empresa, kpiData.is_bad, k.fmt));
+  }
+  if (kpiData.mom !== undefined) badges.push(renderVarBadge('MoM', kpiData.mom, kpiData.is_bad, k.fmt));
+  if (kpiData.yoy !== undefined) badges.push(renderVarBadge('YoY', kpiData.yoy, kpiData.is_bad, k.fmt));
+
+  // linha extra: contagem absoluta (cards de %) e participação no total da empresa (cards de contagem)
+  let extraHtml = '';
+  if (k.abs && kpiMeta.tipo === 'ratio' && kpiData.value !== null){
+    const rows = linhasFiltradas(temaData.raw_liderados && temaData.raw_liderados.atual);
+    const n = rows.reduce((a,r)=>a+(r[kpiMeta.num]||0), 0);
+    const t = rows.reduce((a,r)=>a+(r[kpiMeta.den]||0), 0);
+    extraHtml += `<div class="kpi-abs-line">${fmt(n,'int')} de ${fmt(t,'int')} vagas concluídas</div>`;
+  }
+  if (kpiMeta.comp === 'share' && kpiMeta.empresa && kpiData.value !== null){
+    extraHtml += `<div class="kpi-share">${formatPct1(kpiData.value / kpiMeta.empresa * 100)} do total da Empresa <span class="cell-abs">(${fmt(kpiMeta.empresa, k.fmt)})</span></div>`;
+  }
+
+  let metaHtml = '';
+  if (kpiData.meta !== null && kpiData.meta !== undefined && kpiData.value !== null){
+    const pct = Math.min(100, Math.max(0, (kpiData.value / kpiData.meta) * 100));
+    const atingiu = kpiData.value >= kpiData.meta;
+    metaHtml = `
+      <div class="meta-progress">
+        <div class="meta-labels"><span>Meta: ${kpiData.meta}%</span><span>${fmt(kpiData.value, k.fmt)}</span></div>
+        <div class="bar-track"><div class="bar-fill ${atingiu ? 'meta-atingida' : ''}" style="width:${pct}%"></div></div>
+      </div>`;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'tema-kpi-card';
+  card.innerHTML = `
+    <h4><i class="fa-solid ${k.icon}"></i> ${k.label}${fixedTag}${scopeTag(k.scope)}</h4>
+    <div class="value">${fmt(kpiData.value, k.fmt)}</div>
+    ${extraHtml}
+    <div class="kpi-variations">${badges.join('')}</div>
+    ${metaHtml}`;
+  return card;
+}
+
+/* Hero "Vagas Fechadas": barras do YTD atual x YTD do ano anterior (o círculo é a variação YoY) +
+   origem dos fechamentos (% sobre o total de movimentos) + total de movimentos. Respeita o filtro de liderados. */
+function buildTemaHero(g, kpis){
+  const main = kpis[g.main] || {value:null, yoy:null, yoy_ref:null};
+  const total = kpis[g.total] || {value:null, yoy:null};
+  const v = main.value, ref = (main.yoy_ref === undefined) ? null : main.yoy_ref;
+  const maxV = Math.max(v || 0, ref || 0, 1);
+  const larg = x => Math.max(14, Math.min(100, (x / maxV) * 100));
+
+  let circ;
+  if (main.yoy){
+    const d = main.yoy.delta;
+    circ = `<div class="hero-circle ${d < 0 ? 'neg' : ''}" title="Variação YoY: YTD ${REPORT.periodo_atual} vs. YTD ${REPORT.periodo_ano_anterior}">${d > 0 ? '+' : ''}${Math.round(d)}%</div>`;
+  } else {
+    circ = `<div class="hero-circle nd" title="Sem base do ano anterior para comparar">—</div>`;
+  }
+  const barraAnterior = (ref === null)
+    ? `<div class="hero-bar vazia">sem base de ${REPORT.periodo_ano_anterior}</div>`
+    : `<div class="hero-bar anterior" style="width:${larg(ref)}%">${fmt(ref,'int')}</div>`;
+
+  const t = total.value || 0;
+  const origem = g.origem.map(o=>{
+    const val = (kpis[o.key] && kpis[o.key].value) || 0;
+    return `<div class="o-item"><div class="o-val" style="color:${o.color}">${fmt(val,'int')} <small>(${t ? Math.round(val / t * 100) : 0}%)</small></div><div class="o-lbl">${o.label}</div></div>`;
+  }).join('');
+
+  const card = document.createElement('div');
+  card.className = 'hero-card';
+  card.innerHTML = `
+    <div class="hero-title"><h3>${g.title}</h3>${scopeTag('ytd')}</div>
+    <div class="hero-sub">${g.subtitle}</div>
+    <div class="hero-row"><div class="hero-lbl">YTD ${REPORT.periodo_atual}</div>
+      <div class="hero-track"><div class="hero-bar atual" style="width:${v === null ? 14 : larg(v)}%">${fmt(v,'int')}${circ}</div></div></div>
+    <div class="hero-row"><div class="hero-lbl" style="color:var(--text-muted)">YTD ${REPORT.periodo_ano_anterior}</div>
+      <div class="hero-track">${barraAnterior}</div></div>
+    <div class="hero-origem">${origem}</div>
+    <div class="hero-foot"><span>*Total Movimentos: ${fmt(total.value,'int')}</span>
+      ${total.yoy !== undefined ? renderVarBadge('YoY', total.yoy, false, 'int') : ''}</div>`;
+  return card;
+}
+
+/* Card de SLA: "28 dias / Média mês" + linha do SLA médio mês a mês no ano (valores sobre os pontos).
+   O valor e a linha respeitam o filtro de liderados (média ponderada pelas vagas concluídas). */
+function buildTemaSlaCard(g, kpis, temaData){
+  const kd = kpis[g.key] || {value:null, vs_empresa:null, is_bad:true};
+  const card = document.createElement('div');
+  card.className = 'sla-card';
+  card.innerHTML = `
+    <div class="sla-head"><h3>${g.title}</h3>${scopeTag('mes')}
+      <span class="sla-val">${fmt(kd.value, 'dias')}</span><span class="sla-sub">/ Média mês</span>
+      ${renderVarBadge('Empresa', kd.vs_empresa, true, 'dias')}</div>
+    <div class="sla-chart"><canvas id="slaSpark"></canvas></div>`;
+  return card;
+}
+
+function buildSlaSpark(g, temaData){
+  const cv = document.getElementById('slaSpark');
+  const trend = temaData[g.trend];
+  if (!cv || !trend || !trend.labels.length) return;
+  const d = recomputeTrend(trend);
+  const rotulos = {id:'slaRotulos', afterDatasetsDraw(ch){
+    const c = ch.ctx; c.save(); c.fillStyle = '#e0e4e7'; c.font = '11px Verdana'; c.textAlign = 'center';
+    ch.getDatasetMeta(0).data.forEach((pt,i)=> c.fillText(Math.round(d.values[i]), pt.x, pt.y - 9));
+    c.restore();
+  }};
+  chartRegistry['slaSpark'] = new Chart(cv.getContext('2d'), {
+    type:'line',
+    data:{ labels:d.labels, datasets:[{ label:'SLA médio (d)', data:d.values, borderColor:'#00dbff', borderWidth:2.5, tension:.4,
+      pointRadius:3, pointBackgroundColor:'#00dbff', fill:false }]},
+    options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:20,left:8,right:8}},
+      scales:{ y:{display:false, beginAtZero:true}, x:{grid:{display:false}} },
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>`${Math.round(c.parsed.y)} dias`}} } },
+    plugins:[rotulos]
+  });
+}
+
+function renderTemaPage(temaKey){
+  currentTema = temaKey;
+  const temasMetaCfg = SECTIONS.overview.temas;
+  const temaMetaCfg = temasMetaCfg.find(t=>t.key===temaKey);
+  const temaData = REPORT.overview.temas && REPORT.overview.temas[temaKey];
+  if (!temaMetaCfg || !temaData) return;
+
+  const tabsEl = document.getElementById('temaTabs');
+  tabsEl.innerHTML = '';
+  temasMetaCfg.forEach(t=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tema-tab' + (t.key === temaKey ? ' active' : '');
+    btn.textContent = t.label;
+    btn.addEventListener('click', ()=>renderTemaPage(t.key));
+    tabsEl.appendChild(btn);
+  });
+
+  document.getElementById('temaNote').innerHTML =
+    `<strong>${temaMetaCfg.label}</strong> · cards comparados com a <strong>Empresa</strong> (todas as VPs) em ${REPORT.periodo_atual}` +
+    (temaMetaCfg.groups ? ` · comparativo anual (YoY): YTD vs. mesmo período de ${REPORT.periodo_ano_anterior}` : '') +
+    ` · cada card indica sua periodicidade (MÊS, YTD…)`;
+  const kpis = recomputeTemaKPIs(temaData);
+  const grid = document.getElementById('temaGrid');
+  grid.innerHTML = '';
+  // temas "comuns" têm só uma lista de cards (kpis); o tema Vagas é dividido em grupos (hero + blocos de cards)
+  const grupos = temaMetaCfg.groups || [{type:'cards', kpis: temaMetaCfg.kpis}];
+  grupos.forEach(g=>{
+    if (g.title){
+      const head = document.createElement('div');
+      head.className = 'tema-group-title';
+      head.innerHTML = `<h3>${g.title}</h3>${g.subtitle ? `<p>${g.subtitle}</p>` : ''}`;
+      if (g.type !== 'hero' && g.type !== 'sla') grid.appendChild(head);   // hero e SLA já trazem o próprio título dentro do card
+    }
+    if (g.type === 'hero'){
+      grid.appendChild(buildTemaHero(g, kpis));
+    } else if (g.type === 'sla'){
+      grid.appendChild(buildTemaSlaCard(g, kpis, temaData));
+    } else {
+      // g.cols = nº de colunas do bloco (ex.: 4 cards lado a lado); sem g.cols usa a grade padrão de 3 colunas
+      let alvo = grid;
+      if (g.cols){
+        alvo = document.createElement('div');
+        alvo.style.cssText = `grid-column:1/-1;display:grid;grid-template-columns:repeat(${g.cols},1fr);gap:16px;`;
+        grid.appendChild(alvo);
+      }
+      g.kpis.forEach(k=> alvo.appendChild(buildTemaKpiCard(k, kpis, temaData)));
+    }
+  });
+
+  // gráficos, análise de IA e tabela de quebra: TAMBÉM mudam com o tema
+  renderBody(`overview_${temaKey}`, temaMetaCfg, temaData, temaMetaCfg.tableTitle || temaMetaCfg.label);
+  // sparkline do SLA: criada DEPOIS do renderBody (ele destrói os gráficos anteriores)
+  (temaMetaCfg.groups || []).filter(g=>g.type==='sla').forEach(g=>buildSlaSpark(g, temaData));
+}
+
+/* Trend (linha histórica): recalcula ponto a ponto usando raw_por_liderado de cada mês. */
+function recomputeTrend(trendData){
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  if (!trendData || !trendData.meta || trendData.meta.tipo === 'fixed' || allSelected) return trendData;
+  const meta = trendData.meta;
+  const values = trendData.labels.map(label=>{
+    const rows = linhasFiltradas(trendData.raw_por_liderado && trendData.raw_por_liderado[label]);
+    const v = calcularAgregado(rows, meta);
+    return v === null ? 0 : v;
+  });
+  return { labels: trendData.labels, values };
+}
+
+/* Bars agregadas (categorias fixas, mês atual): recalcula via raw_liderados.atual. */
+function recomputeBars(secData, chave){
+  const barsData = secData[chave];
+  const meta = secData.bars_meta && secData.bars_meta[chave];
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  if (!barsData || !meta || meta.tipo === 'fixed' || allSelected) return barsData;
+
+  const rows = linhasFiltradas(secData.raw_liderados && secData.raw_liderados.atual);
+  let values;
+  if (meta.tipo === 'sum_multi'){
+    values = meta.cols.map(col => rows.reduce((a,r)=>a+(r[col]||0), 0));
+  } else if (meta.tipo === 'ratio_multi'){
+    values = meta.pares.map(([num,den])=>{
+      const n = rows.reduce((a,r)=>a+(r[num]||0), 0);
+      const d = rows.reduce((a,r)=>a+(r[den]||0), 0);
+      return d ? Math.round((n/d)*1000)/10 : 0;
+    });
+  } else {
+    values = barsData.values;
+  }
+  return { labels: barsData.labels, values };
+}
+
+/* Distribuição de IPS (donut, mês atual): recalcula faixas via raw_liderados.atual. */
+function recomputeIPS(secData){
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  if (!secData.ips_meta || allSelected) return secData.ips_distribuicao;
+  const rows = linhasFiltradas(secData.raw_liderados && secData.raw_liderados.atual);
+  const menor80  = rows.reduce((a,r)=>a+(r[secData.ips_meta.menor80]||0), 0);
+  const maior120 = rows.reduce((a,r)=>a+(r[secData.ips_meta.maior120]||0), 0);
+  const total    = rows.reduce((a,r)=>a+(r[secData.ips_meta.total]||0), 0);
+  const entre = Math.max(total - menor80 - maior120, 0);
+  return { labels:['IPS < 0,8','IPS 0,8–1,2','IPS > 1,2'], values:[menor80, entre, maior120] };
+}
+
+/* Ranking por liderado (bar/mês atual): já vem 1 barra por liderado com o MESMO
+   nome usado no filtro -> só remove as barras dos liderados desmarcados. */
+function recomputeRanking(rankingData){
+  const allSelected = selectedLideres.size === REPORT.liderados.length;
+  if (!rankingData || allSelected) return rankingData;
+  const labels = [], values = [];
+  rankingData.labels.forEach((l,i)=>{
+    if (selectedLideres.has(l)){ labels.push(l); values.push(rankingData.values[i]); }
+  });
+  return { labels, values };
+}
+
+function formatPct1(p){ return (Math.round(p*10)/10).toFixed(1).replace('.', ',') + '%'; }
+
+/* Representatividade "auto-soma": usada em gráficos cujas categorias já esgotam o
+   total (tipo/desligamento, tipo de vaga, modelo de trabalho, faixas de IPS) — a
+   soma das barras exibidas JÁ É o total do (sub)conjunto filtrado, então a % de
+   cada barra em relação a essa soma é exata. */
+function comRepresentatividadeAutoSoma(chartData){
+  if (!chartData || !chartData.values || !chartData.values.length) return chartData;
+  const total = chartData.values.reduce((a,b)=>a+Math.abs(b), 0);
+  if (!total) return chartData;
+  return {
+    labels: chartData.labels.map((l,i)=> `${l} (${formatPct1(chartData.values[i]/total*100)})`),
+    values: chartData.values,
+  };
+}
+
+/* Representatividade do ranking: cada liderado exibido vs. o TOTAL da coluna no
+   (sub)conjunto filtrado inteiro (não só a soma do Top N exibido no gráfico) —
+   usa ranking_meta pra saber a coluna certa e recalcula com raw_liderados.atual. */
+function comRepresentatividadeRanking(secData, chave, chartData){
+  const meta = secData.ranking_meta && secData.ranking_meta[chave];
+  if (!meta || !chartData || !chartData.values || !chartData.values.length) return chartData;
+  const rows = linhasFiltradas(secData.raw_liderados && secData.raw_liderados.atual);
+  const total = rows.reduce((a,r)=>a+(r[meta.col]||0), 0);
+  if (!total) return chartData;
+  return {
+    labels: chartData.labels.map((l,i)=> `${l} (${formatPct1(chartData.values[i]/total*100)})`),
+    values: chartData.values,
+  };
+}
+
+function filterBreakdownRows(tabela){
+  if (!tabela) return tabela;
+  return { columns: tabela.columns, rows: tabela.rows.filter(r => selectedLideres.has(r.liderado)) };
+}
+
+document.querySelectorAll('#menu li').forEach(li=>{
+  li.addEventListener('click', ()=>{
+    document.querySelectorAll('#menu li').forEach(x=>x.classList.remove('active'));
+    li.classList.add('active');
+    currentSection = li.dataset.section;
+    renderSection(currentSection);
+  });
+});
+
+function destroyCharts(){
+  Object.values(chartRegistry).forEach(ch => ch && ch.destroy());
+  for (const k in chartRegistry) delete chartRegistry[k];
+}
+
+function buildChart(canvasId, kind, chartData, opts={}){
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  const labels = chartData.labels;
+  const values = chartData.values;
+
+  if (kind === 'line-perc' || kind === 'line-int'){
+    const grad = ctx.createLinearGradient(0,0,0,300);
+    grad.addColorStop(0,'rgba(164,77,255,.5)'); grad.addColorStop(1,'rgba(164,77,255,0)');
+    chartRegistry[canvasId] = new Chart(ctx, {
+      type:'line',
+      data:{ labels, datasets:[{ data:values, borderColor:'#a44dff', backgroundColor:grad, borderWidth:3,
+        pointBackgroundColor:'#00ffd4', pointBorderColor:'#fff', pointRadius:5, fill:true, tension:.4 }]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ beginAtZero:true, grid:{color:'#2e4a58'}, ticks:{ callback:v => kind==='line-perc' ? v+'%' : v.toLocaleString('pt-BR') } },
+                 x:{ grid:{display:false} } },
+        plugins:{ legend:{display:false} } }
+    });
+  } else if (kind === 'bar-v'){
+    chartRegistry[canvasId] = new Chart(ctx, {
+      type:'bar',
+      data:{ labels, datasets:[{ data:values, backgroundColor:PALETTE, borderRadius:6 }]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ beginAtZero:true, grid:{color:'#2e4a58'}, ticks:{ callback:v => opts.moeda ? 'R$ '+(v/1000)+'k' : v.toLocaleString('pt-BR') } },
+                 x:{ grid:{display:false} } },
+        plugins:{ legend:{display:false} } }
+    });
+  } else if (kind === 'bar-h'){
+    chartRegistry[canvasId] = new Chart(ctx, {
+      type:'bar',
+      data:{ labels, datasets:[{ data:values, backgroundColor:'#00dbff', borderRadius:4 }]},
+      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        scales:{ x:{ beginAtZero:true, grid:{color:'#2e4a58'}, ticks:{ callback:v => v + (opts.suffix||'') } }, y:{ grid:{display:false} } },
+        plugins:{ legend:{display:false} } }
+    });
+  } else if (kind === 'donut'){
+    chartRegistry[canvasId] = new Chart(ctx, {
+      type:'doughnut',
+      data:{ labels, datasets:[{ data:values, backgroundColor:PALETTE, borderWidth:0, hoverOffset:4 }]},
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{size:11} } } } }
+    });
+  }
+}
+
+function renderBreakdownTable(tabelaFiltrada, tituloSecao){
+  const table = document.getElementById('breakdownTable');
+  document.getElementById('breakdownSubtitle').textContent =
+    `Quebra de "${tituloSecao}" por liderado direto — ${REPORT.periodo_atual}` +
+    (selectedLideres.size < REPORT.liderados.length ? ` (${selectedLideres.size} de ${REPORT.liderados.length} liderados selecionados)` : '');
+
+  if (!tabelaFiltrada || !tabelaFiltrada.rows || !tabelaFiltrada.rows.length){
+    table.innerHTML = '<tr><td style="color:var(--text-muted);padding:10px 0;">Sem dados de quebra por liderado para esta seleção.</td></tr>';
+    return;
+  }
+
+  // Colunas de valor absoluto (int/hours/moeda) ganham % de representatividade em
+  // relação ao total das linhas EXIBIDAS (ou seja: total da VP quando não há filtro,
+  // total do subconjunto quando alguns liderados estão desmarcados), com o valor
+  // absoluto entre parênteses. Colunas já em % ou média (perc/float) não fazem
+  // sentido como "% de %" e continuam mostrando só o valor.
+  const totalPorColuna = {};
+  tabelaFiltrada.columns.forEach(c=>{
+    if (c.fmt === 'int' || c.fmt === 'hours' || c.fmt === 'moeda'){
+      totalPorColuna[c.key] = tabelaFiltrada.rows.reduce((a,r)=>a+(r.values[c.key]||0), 0);
+    }
+  });
+
+  const vpTag = `<span class="fixed-badge" title="Calculado para a Vice-Presidência inteira — o mesmo valor se repete em todas as linhas.">VP</span>`;
+  let thead = '<thead><tr><th>Liderado Direto</th>' + tabelaFiltrada.columns.map(c=>`<th>${c.label}${c.vp ? vpTag : ''}${scopeTag(c.scope)}</th>`).join('') + '</tr></thead>';
+  let tbody = '<tbody>' + tabelaFiltrada.rows.map(row=>{
+    const cells = tabelaFiltrada.columns.map(c=>{
+      const v = row.values[c.key];
+      const total = totalPorColuna[c.key];
+      if (total !== undefined){
+        const pct = total ? formatPct1((v||0) / total * 100) : '—';
+        return `<td>${pct} <span class="cell-abs">(${fmt(v, c.fmt)})</span></td>`;
+      }
+      if (c.abs){   // coluna % com o valor absoluto entre parênteses
+        const abs = row.values[c.key + '_abs'];
+        return `<td>${fmt(v, c.fmt)} <span class="cell-abs">(${fmt(abs, 'int')})</span></td>`;
+      }
+      return `<td>${fmt(v, c.fmt)}</td>`;
+    }).join('');
+    return `<tr><td>${row.liderado}</td>${cells}</tr>`;
+  }).join('') + '</tbody>';
+
+  table.innerHTML = thead + tbody;
+}
+
+function renderSection(sectionKey){
+  const meta = SECTIONS[sectionKey];
+  const secData = REPORT[sectionKey];
+
+  document.getElementById('sectionTitle').textContent = meta.title;
+  document.getElementById('sectionSubtitle').innerHTML = `${meta.subtitle} · Vice-Presidência: <strong>${REPORT.nome_vp}</strong>`;
+  document.getElementById('periodoTag').innerHTML =
+    `<strong>Período:</strong> ${REPORT.periodo_atual}<br>MoM vs ${REPORT.periodo_anterior} · YoY vs ${REPORT.periodo_ano_anterior}`;
+  document.getElementById('periodBanner').textContent =
+    `Referência: ${REPORT.periodo_atual}  ·  MoM vs ${REPORT.periodo_anterior}  ·  YoY vs ${REPORT.periodo_ano_anterior}`;
+  document.getElementById('liderCount').textContent =
+    `${selectedLideres.size} de ${REPORT.liderados.length} liderados diretos selecionados · ${REPORT.nome_vp}`;
+
+  // KPIs (recalculados conforme filtro de liderados; os "fixos" seguem a VP toda)
+  const kpis = recomputeKPIs(secData);
+  const kpiGrid = document.getElementById('kpiGrid');
+  kpiGrid.innerHTML = '';
+  meta.kpis.forEach(k=>{
+    const kpiData = kpis[k.key] || {value:null, mom:null, yoy:null};
+    const kpiMeta = secData.kpi_meta && secData.kpi_meta[k.key];
+    const isFixed = kpiMeta && kpiMeta.tipo === 'fixed';
+    const fixedTag = isFixed
+      ? `<span class="fixed-badge" title="Calculado para a Vice-Presidência inteira — não varia ao filtrar liderados.">VP</span>`
+      : '';
+    const card = document.createElement('div');
+    card.className = 'kpi-card';
+    card.innerHTML = `
+      <div class="kpi-icon"><i class="fa-solid ${k.icon}"></i></div>
+      <div class="kpi-details">
+        <h3>${k.label}${scopeTag(k.scope)}${fixedTag}</h3>
+        <div class="value">${fmt(kpiData.value, k.fmt)}</div>
+        <div class="kpi-variations">
+          ${renderVarBadge('MoM', kpiData.mom, kpiData.is_bad, k.fmt)}
+          ${renderVarBadge('YoY', kpiData.yoy, kpiData.is_bad, k.fmt)}
+        </div>
+      </div>`;
+    kpiGrid.appendChild(card);
+  });
+
+  // Sub-abas (temas) da Visão Geral -- cada tema é uma sub-página completa (cards + gráficos + tabela)
+  const temasWrapEl = document.getElementById('temasWrap');
+  if (meta.temas && secData.temas){
+    temasWrapEl.style.display = '';
+    const temaAlvo = (currentTema && meta.temas.some(t=>t.key === currentTema)) ? currentTema : meta.temas[0].key;
+    renderTemaPage(temaAlvo);   // já renderiza o corpo (gráficos/IA/tabela) do tema
+  } else {
+    temasWrapEl.style.display = 'none';
+    renderBody(sectionKey, meta, secData, meta.title);
+  }
+}
+
+/* Corpo de uma "página": gráficos + análise de IA + tabela de quebra por liderado.
+   Serve tanto para as seções comuns quanto para cada tema (sub-página) da Visão Geral. */
+function renderBody(viewKey, viewMeta, viewData, viewTitle){
+  // Charts + Insights (visão sempre da VP inteira — não são filtrados por liderado)
+  destroyCharts();
+  const grid = document.getElementById('contentGrid');
+  grid.innerHTML = '';
+
+  viewMeta.charts.forEach(c=>{
+    const badgeCls = c.scope === 'trend' ? 'scope-historico' : 'scope-mensal';
+    const nMeses = (viewData[c.dataKey] && viewData[c.dataKey].labels) ? viewData[c.dataKey].labels.length : 0;
+    const badgeTxt = c.scope === 'trend' ? `HISTÓRICO · ${nMeses} MESES` : (c.ytd ? `YTD · ${REPORT.periodo_atual}` : `MÊS ATUAL · ${REPORT.periodo_atual}`);
+    const card = document.createElement('div');
+    card.className = 'chart-card';
+    card.innerHTML = `
+      <div class="chart-header">
+        <div class="chart-header-top"><h3>${c.title}</h3><span class="scope-badge ${badgeCls}">${badgeTxt}</span></div>
+        <p>${c.subtitle}</p>
+      </div>
+      <div class="chart-body"><canvas id="${viewKey}_${c.id}"></canvas></div>`;
+    grid.appendChild(card);
+  });
+
+  const insightsCard = document.createElement('div');
+  insightsCard.className = 'insights-card';
+  insightsCard.innerHTML = `
+    <div class="chart-header"><h3><i class="fa-solid fa-bolt" style="color:var(--accent-cyan)"></i> Análise da Operação — IA</h3>
+    <p>Leitura automática desta seção para ${REPORT.nome_vp}</p></div>
+    <ul class="insights-list" id="insightsList"></ul>`;
+  grid.appendChild(insightsCard);
+
+  const list = document.getElementById('insightsList');
+  (viewData.insights || []).slice(0,3).forEach(text=>{
+    const li = document.createElement('li');
+    li.className = 'insight-item';
+    li.innerHTML = `<i class="fa-solid fa-bolt"></i><span>${text}</span>`;
+    list.appendChild(li);
+  });
+
+  // build charts after DOM is in place (dado já recalculado conforme o filtro de
+  // liderados, e com a representatividade (%) embutida no label de cada categoria/
+  // liderado — exceto na linha de tendência, onde % não faz sentido)
+  viewMeta.charts.forEach(c=>{
+    let chartData;
+    if (c.scope === 'trend'){
+      chartData = recomputeTrend(viewData[c.dataKey]);
+    } else if (c.scope === 'ranking'){
+      chartData = recomputeRanking(viewData[c.dataKey]);
+      chartData = comRepresentatividadeRanking(viewData, c.dataKey, chartData);
+    } else if (c.scope === 'ips'){
+      chartData = comRepresentatividadeAutoSoma(recomputeIPS(viewData));
+    } else {
+      chartData = recomputeBars(viewData, c.dataKey);
+      const bMeta = viewData.bars_meta && viewData.bars_meta[c.dataKey];
+      // 'ratio_multi' (ex.: representatividade nas demissões) já É uma % -> não duplica
+      if (!bMeta || bMeta.tipo !== 'ratio_multi') chartData = comRepresentatividadeAutoSoma(chartData);
+    }
+    buildChart(`${viewKey}_${c.id}`, c.kind, chartData, {moeda:c.moeda, suffix:c.suffix});
+  });
+
+  // Detalhamento por liderado (full width, filtrado pelo filtro de liderados)
+  renderBreakdownTable(filterBreakdownRows(viewData.tabela_liderados), viewTitle);
+}
+
+
+populateLideradoFilter();
+renderSection(currentSection);
+</script>
+</body>
+</html>
