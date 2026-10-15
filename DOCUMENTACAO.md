@@ -236,7 +236,7 @@ A descrição completa de cada coluna da base (origem, filtros, memória de cál
 | **% de pessoas com HE** | `he_qtd_colaboradores_com_he` ÷ `he_qtd_totvers` | `he_qtd_totvers` = ativos que batem ponto; vazio antes de 2025-01 |
 | **Vagas Fechadas (YTD)** | `vg_vagas_concluidas_total` acumulado do ano, decomposto por tipo | Total = externo + interno + encarreiramento + efetivação |
 | **Diversidade nas vagas** (% mulheres, étnico minorizado, PCD, 50+) | marcador (YTD) ÷ **vagas externas concluídas** (`vg_ytd_vagas_concl_rec_ext`) | Os marcadores da view são só de vagas externas; o denominador nunca é o total de concluídas |
-| **% Canceladas / Concluídas** | `vg_ytd_vagas_canceladas` ÷ `vg_ytd_vagas_concluidas_total` (acumulado do ano) | |
+| **% Canceladas** | `vg_ytd_vagas_canceladas` ÷ (`vg_ytd_vagas_concluidas_total` + `vg_ytd_vagas_canceladas`), acumulado do ano | As canceladas compõem o denominador (vagas encerradas = concluídas de todos os tipos + canceladas) |
 | **Vagas dentro do SLA** | `vg_qtd_posicoes_sla_ok` (mês) | |
 | **SLA médio (dias)** | **Média simples** dos SLAs dos liderados que têm vaga concluída interna/externa (sem ponderar por nº de vagas) | `vg_sla_medio` já é a média das vagas internas+externas do liderado; liderado sem SLA fica de fora (nunca conta como 0). Na Empresa é a média simples de todos os liderados com SLA |
 
