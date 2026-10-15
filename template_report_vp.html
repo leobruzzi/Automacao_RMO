@@ -555,9 +555,14 @@ const SECTIONS = {
           {key:'attrition_geral', label:'Attrition Geral', icon:'fa-door-open', fmt:'perc', scope:'mes'},
           {key:'attrition_voluntario', label:'Attrition Voluntário', icon:'fa-arrow-right-from-bracket', fmt:'perc', scope:'mes'},
           {key:'attrition_pcd', label:'Attrition PCD', icon:'fa-wheelchair', fmt:'perc', scope:'mes'},
-          {key:'meta_retencao_l_superior', label:'Meta Retenção L. Superior Analista III+', icon:'fa-bullseye', fmt:'perc', scope:'sem'},
-          {key:'retencao_l_superior_geral', label:'Retenção L. Superior Geral', icon:'fa-shield-halved', fmt:'perc', scope:'acum'},
-          {key:'retencao_ilp_destaques', label:'Retenção ILP Destaques', icon:'fa-star', fmt:'perc', scope:'acum'},
+          {key:'attrition_ytd_voluntario', label:'Attrition YTD Voluntário', icon:'fa-arrow-right-from-bracket', fmt:'perc', scope:'acum'},
+          {key:'attrition_ytd_involuntario', label:'Attrition YTD Involuntário', icon:'fa-user-xmark', fmt:'perc', scope:'acum'},
+          {key:'attrition_ytd_pcd', label:'Attrition YTD PCD', icon:'fa-wheelchair', fmt:'perc', scope:'acum'},
+          {key:'retencao_mensal_l_superior', label:'Retenção Mensal L. Superior', icon:'fa-shield-halved', fmt:'perc', scope:'mes'},
+          {key:'retencao_mensal_destaques', label:'Retenção Mensal Destaques', icon:'fa-star', fmt:'perc', scope:'mes'},
+          {key:'retencao_l_sup_a3', label:'Retenção L. Superior Analista III+', icon:'fa-bullseye', fmt:'perc', scope:'sem'},
+          {key:'retencao_l_superior_geral', label:'Retenção L. Superior Geral', icon:'fa-shield-halved', fmt:'perc', scope:'sem'},
+          {key:'retencao_ilp_destaques', label:'Retenção ILP Destaques', icon:'fa-star', fmt:'perc', scope:'sem'},
         ],
         charts:[
           {id:'c1', kind:'line-perc', title:'Evolução do Attrition Mensal', subtitle:'Desligados do mês ÷ ativos do mês anterior (não acumulado) — varia com os liderados selecionados', dataKey:'attrition_evolution', scope:'trend'},
@@ -587,6 +592,7 @@ const SECTIONS = {
       { key:'jornada_horas_extras', label:'Jornada & Horas Extras', tableTitle:'Jornada & Horas Extras', kpis:[
           {key:'he_valor_pago', label:'Horas Extras Pagas (R$)', icon:'fa-sack-dollar', fmt:'moeda', scope:'mes'},
           {key:'he_qtd_pago', label:'Horas Extras Pagas (Qtd)', icon:'fa-clock', fmt:'hours', scope:'mes'},
+          {key:'perc_pessoas_he', label:'% Pessoas com HE', icon:'fa-users', fmt:'perc', scope:'mes'},
           {key:'hc_interjornada', label:'HC Descumprimento Interjornada', icon:'fa-bed', fmt:'int', scope:'mes'},
           {key:'ocorrencias_interjornada', label:'Ocorrências Interjornada', icon:'fa-triangle-exclamation', fmt:'int', scope:'mes'},
           {key:'hc_2h_mais', label:'HC Eventos 2H+', icon:'fa-hourglass-half', fmt:'int', scope:'mes'},
@@ -602,24 +608,26 @@ const SECTIONS = {
       { key:'vagas', label:'Vagas', tableTitle:'Vagas',
         groups:[
           { type:'hero', title:'Vagas Fechadas', subtitle:'Comparativo Anual (YoY) e Origem de Fechamentos',
-            main:'vagas_fechadas_ytd', total:'movimentos_total',
+            main:'vagas_fechadas_ytd', total:'vagas_fechadas_ytd',
             origem:[
               {key:'origem_externo', label:'Externo (RE)', color:'#00ffd4'},
               {key:'origem_interno', label:'Interno (RI)', color:'#a44dff'},
               {key:'origem_encarreiramento', label:'Encarreiramento', color:'#ff8900'},
               {key:'origem_efetivacao', label:'Efetivação', color:'#ffffff'},
             ]},
-          { type:'cards', cols:4, title:'Diversidade nas Vagas Concluídas', subtitle:'Quanto cada marcador representa do total de vagas concluídas no ano (YTD)', kpis:[
+          { type:'cards', cols:4, title:'Diversidade nas Vagas Externas Concluídas', subtitle:'Quanto cada marcador representa do total de vagas EXTERNAS concluídas no ano (YTD)', kpis:[
               {key:'concl_mulheres', label:'% Mulheres', icon:'fa-venus', fmt:'perc', scope:'ytd', abs:true},
               {key:'concl_etnico', label:'% Grupos Étnicos Minorizados', icon:'fa-people-group', fmt:'perc', scope:'ytd', abs:true},
               {key:'concl_pcd', label:'% Pessoas com Deficiência', icon:'fa-wheelchair', fmt:'perc', scope:'ytd', abs:true},
               {key:'concl_50mais', label:'% 50+', icon:'fa-user-clock', fmt:'perc', scope:'ytd', abs:true},
             ]},
-          { type:'cards', cols:4, title:'Vagas em Andamento', subtitle:'Foto do mês de referência (canceladas = acumulado do ano)', kpis:[
+          { type:'cards', cols:4, title:'Vagas em Andamento', subtitle:'Foto do mês de referência (canceladas = acumulado do ano; vagas dentro do SLA = mês)', kpis:[
               {key:'vagas_abertas', label:'Vagas Abertas', icon:'fa-briefcase', fmt:'int', scope:'mes'},
               {key:'vagas_pendentes', label:'Pendentes de Aprovação', icon:'fa-hourglass-half', fmt:'int', scope:'mes'},
               {key:'vagas_suspensas', label:'Suspensas / Congeladas', icon:'fa-pause', fmt:'int', scope:'mes'},
               {key:'vagas_canceladas_ytd', label:'Vagas Canceladas', icon:'fa-circle-xmark', fmt:'int', scope:'ytd'},
+              {key:'perc_canceladas_ytd', label:'% Canceladas', icon:'fa-percent', fmt:'perc', scope:'ytd'},
+              {key:'vagas_sla_ok', label:'Vagas dentro do SLA', icon:'fa-stopwatch', fmt:'int', scope:'mes'},
             ]},
           { type:'sla', title:'SLA', key:'sla_medio', trend:'sla_trend' },
           { type:'cards', title:'Resultados da Pesquisa — Gestores', subtitle:'Favorabilidade do processo seletivo e NPS Gestor, medidos por Vice-Presidência (não variam com o filtro de liderados)', kpis:[
@@ -633,7 +641,7 @@ const SECTIONS = {
             ]},
         ],
         charts:[
-          {id:'c1', kind:'line-int', title:'Evolução do Acumulado de Vagas Fechadas', subtitle:'YTD mês a mês (externo + interno) — varia com os liderados selecionados', dataKey:'fechadas_ytd_trend', scope:'trend'},
+          {id:'c1', kind:'line-int', title:'Evolução do Acumulado de Vagas Fechadas', subtitle:'YTD mês a mês (todos os tipos) — varia com os liderados selecionados', dataKey:'fechadas_ytd_trend', scope:'trend'},
           {id:'c2', kind:'bar-v', title:'Vagas Fechadas por Liderança', subtitle:'Acumulado do ano por liderado direto (YTD)', dataKey:'fechadas_por_liderado', scope:'ranking', ytd:true}
         ]},
     ]
@@ -937,7 +945,7 @@ function buildTemaKpiCard(k, kpis, temaData){
     const rows = linhasFiltradas(temaData.raw_liderados && temaData.raw_liderados.atual);
     const n = rows.reduce((a,r)=>a+(r[kpiMeta.num]||0), 0);
     const t = rows.reduce((a,r)=>a+(r[kpiMeta.den]||0), 0);
-    extraHtml += `<div class="kpi-abs-line">${fmt(n,'int')} de ${fmt(t,'int')} vagas concluídas</div>`;
+    extraHtml += `<div class="kpi-abs-line">${fmt(n,'int')} de ${fmt(t,'int')} vagas externas concluídas</div>`;
   }
   if (kpiMeta.comp === 'share' && kpiMeta.empresa && kpiData.value !== null){
     extraHtml += `<div class="kpi-share">${formatPct1(kpiData.value / kpiMeta.empresa * 100)} do total da Empresa <span class="cell-abs">(${fmt(kpiMeta.empresa, k.fmt)})</span></div>`;
@@ -1001,13 +1009,13 @@ function buildTemaHero(g, kpis){
     <div class="hero-row"><div class="hero-lbl" style="color:var(--text-muted)">YTD ${REPORT.periodo_ano_anterior}</div>
       <div class="hero-track">${barraAnterior}</div></div>
     <div class="hero-origem">${origem}</div>
-    <div class="hero-foot"><span>*Total Movimentos: ${fmt(total.value,'int')}</span>
+    <div class="hero-foot"><span>*Total de vagas fechadas (todos os tipos): ${fmt(total.value,'int')}</span>
       ${total.yoy !== undefined ? renderVarBadge('YoY', total.yoy, false, 'int') : ''}</div>`;
   return card;
 }
 
 /* Card de SLA: "28 dias / Média mês" + linha do SLA médio mês a mês no ano (valores sobre os pontos).
-   O valor e a linha respeitam o filtro de liderados (média ponderada pelas vagas concluídas). */
+   O valor e a linha respeitam o filtro de liderados (média simples dos liderados com vaga concluída). */
 function buildTemaSlaCard(g, kpis, temaData){
   const kd = kpis[g.key] || {value:null, vs_empresa:null, is_bad:true};
   const card = document.createElement('div');
