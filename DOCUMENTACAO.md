@@ -29,7 +29,8 @@
   - [2.9 Envio de e-mail](#29-envio-de-e-mail)
   - [2.10 Colab Secrets usados](#210-colab-secrets-usados)
   - [2.11 Como rodar / testar localmente sem dados reais](#211-como-rodar--testar-localmente-sem-dados-reais)
-  - [2.12 Report consolidado da Empresa (por n1_vp)](#212-report-consolidado-da-empresa-por-n1_vp)
+  - [2.12 Dicionário de métricas](#212-dicionário-de-métricas-regras-de-cálculo-oficiais)
+  - [2.13 Report consolidado da Empresa (por n1_vp)](#213-report-consolidado-da-empresa-por-n1_vp)
 - [Parte 3 — Versionamento (Git + GitHub)](#parte-3--versionamento-git--github)
   - [3.1 Princípio: nada vai direto para `main`](#31-princípio-nada-vai-direto-para-main)
   - [3.2 Versionando com Claude Code](#32-versionando-com-claude-code)
@@ -189,7 +190,7 @@ SECTION_TITLES = {
 
 Cada seção pode ter `kpis` (indicadores com badge de variação), `trend` (série histórica dos últimos 4 meses), `ranking` (Top N liderados, controlado por `TOP_N_LIDERADOS`), `bars` (barras fixas) e `tabela` (quebra por liderado, sempre com todos, sem limite de Top N).
 
-**Vagas acumuladas (YTD):** a base de vagas é mensal. `adicionar_colunas_ytd_vagas()` deriva colunas `vg_ytd_*` (acumulado do ano por liderado) e, por serem colunas comuns, o YoY compara o YTD atual com o YTD do mesmo mês do ano anterior — exige que a base tenha as linhas do ano anterior (sem elas o card mostra "sem base"). "Vagas Fechadas" = externo + interno; "Total de Movimentos" = `vg_vagas_concluidas_total`. Limitação: liderados que não existem mais no mês de referência não entram no YTD da VP (~1% das vagas concluídas na base de Set/26).
+**Vagas acumuladas (YTD):** a base de vagas é mensal. `adicionar_colunas_ytd_vagas()` deriva colunas `vg_ytd_*` (acumulado do ano por liderado) e, por serem colunas comuns, o YoY compara o YTD atual com o YTD do mesmo mês do ano anterior — exige que a base tenha as linhas do ano anterior (sem elas o card mostra "sem base"). "Vagas Fechadas" = **total de vagas concluídas, de todos os tipos** (`vg_vagas_concluidas_total`), decomposto em externo, interno, encarreiramento e efetivação. Limitação: liderados que não existem mais no mês de referência não entram no YTD da VP (~1% das vagas concluídas na base de Set/26).
 
 ### 2.7 Filtro de liderados no HTML (client-side)
 
@@ -219,7 +220,26 @@ Cada secret precisa ter o toggle **"Notebook access"** ligado especificamente pa
 
 Ao rodar a célula, se você **cancelar** os dois uploads (base de indicadores e permissionamento), o notebook usa dados simulados (`_simular_dados_flat()`, 13 meses de histórico, 2 VPs fictícias) — útil para testar mudanças de código sem precisar de um export real. Para testar sem gastar chamadas de IA, defina `GERAR_INSIGHTS_IA = False` antes de rodar.
 
-### 2.12 Report consolidado da Empresa (por n1_vp)
+### 2.12 Dicionário de métricas (regras de cálculo oficiais)
+
+A descrição completa de cada coluna da base (origem, filtros, memória de cálculo) está em [`docs/COLUNAS_REPORT_MENSAL_CONSOLIDADO_RMO.md`](docs/COLUNAS_REPORT_MENSAL_CONSOLIDADO_RMO.md) — é a referência para qualquer ajuste de fórmula. Regras adotadas no report, e por quê:
+
+| Métrica | Fórmula no report | Observação |
+|---|---|---|
+| **Mês de referência** | Último mês com RH preenchido (`desl_hc_ativos` não nulo) | O consolidado traz o mês corrente só com vagas abertas, com RH vazio; esses períodos são ignorados (`filtrar_periodos_com_rh`) |
+| **Attrition mensal** | `desl_hc_demitidos` ÷ `desl_hc_ativos_mes_anterior` | Mesma fórmula em todas as telas (sub-abas e seção Desligamentos). `desl_hc_demitidos` inclui todos os tipos (voluntário, involuntário e término de contrato) |
+| **Attrition YTD** (geral, voluntário, involuntário, PCD) | Valor pronto por VP (`desl_attrition_*_acumulado_vp`); Empresa recalculada: `Σ desligados do ano ÷ (Σ ativos mensais ÷ nº de meses)` | Colunas `*_vp` não somam entre VPs |
+| **Retenção mensal** (L Superior e Destaques) | `1 − desligados do mês ÷ ativos do mês anterior` | Os ativos do mês anterior são os ativos no início do mês. Decomponível por liderado/VP |
+| **Retenção por semestre** (L Superior Geral, L Superior Analista III+ e ILP Destaques) | `1 − Σ desligados acumulados no semestre ÷ ativos no início do semestre` (janeiro p/ o 1º semestre, julho p/ o 2º) | Regra única para todas as retenções, calculada da **base bruta** (VP, Empresa e filtro de liderados). L Superior Analista III+ usa só a **folha** (sem Metas de Gente). As colunas `*_vp` de retenção da view (que usam a média anual dos ativos) **não são usadas** no report. Só existem retenções de L Superior e Destaques; PCD tem apenas attrition |
+| **Representatividade (mulheres, minorias, PCD, 50+, aprendizes)** | `div_*` ÷ `desl_hc_ativos` | Atenção: `div_pcd` conta ativos **e afastados**, enquanto o denominador conta só ativos — a taxa de PCD pode ficar levemente acima do real (mantido por decisão; ver o schema) |
+| **% de pessoas com HE** | `he_qtd_colaboradores_com_he` ÷ `he_qtd_totvers` | `he_qtd_totvers` = ativos que batem ponto; vazio antes de 2025-01 |
+| **Vagas Fechadas (YTD)** | `vg_vagas_concluidas_total` acumulado do ano, decomposto por tipo | Total = externo + interno + encarreiramento + efetivação |
+| **Diversidade nas vagas** (% mulheres, étnico minorizado, PCD, 50+) | marcador (YTD) ÷ **vagas externas concluídas** (`vg_ytd_vagas_concl_rec_ext`) | Os marcadores da view são só de vagas externas; o denominador nunca é o total de concluídas |
+| **% Canceladas** | `vg_ytd_vagas_canceladas` ÷ (`vg_ytd_vagas_concluidas_total` + `vg_ytd_vagas_canceladas`), acumulado do ano | As canceladas compõem o denominador (vagas encerradas = concluídas de todos os tipos + canceladas) |
+| **Vagas dentro do SLA** | `vg_qtd_posicoes_sla_ok` (mês) | |
+| **SLA médio (dias)** | **Média simples** dos SLAs dos liderados que têm vaga concluída interna/externa (sem ponderar por nº de vagas) | `vg_sla_medio` já é a média das vagas internas+externas do liderado; liderado sem SLA fica de fora (nunca conta como 0). Na Empresa é a média simples de todos os liderados com SLA |
+
+### 2.13 Report consolidado da Empresa (por n1_vp)
 
 Seção `[7b]` do código. Reaproveita todo o pipeline dos reports por VP, trocando só a dimensão de quebra: `agregar_df_por_vp()` colapsa a base de `(periodo × VP × liderado)` para `(periodo × VP)` e coloca o próprio VP em `nome_liderado_direto` — assim cards, gráficos, tabela, filtro e IA passam a operar "por VP" sem código novo. `construir_report_empresa()` monta o report e `main()` grava `RMO_Report_EMPRESA_consolidado.html` (desligável com `GERAR_REPORT_EMPRESA = False`).
 
@@ -230,8 +250,10 @@ Regras de agregação das colunas, por tipo:
 | Contagens, valores e acumulados (`desl_*`, `he_*`, `div_*`, `remun_massa`, `vg_*`, `exc_*`) | Soma entre os liderados do VP (e, nos cards, entre os VPs) |
 | Médias (IPS médio geral/feminino/masculino, SLA médio) | Reponderadas pelo peso original (`remun_headcount_ips*`, vagas concluídas) |
 | `*_vp` e `pesq_*` (já calculadas por VP no SQL) | Mantém o valor do próprio VP em cada linha; pesquisa da Empresa = média dos VPs ponderada pelos respondentes (`vp_pesquisa`) |
-| Attrition acumulado, Retenção L Superior Geral e Retenção ILP Destaques | **Recalculadas da base bruta** (não somáveis): `Σ desligados do ano ÷ (Σ ativos mensais ÷ nº de meses)`, calculada por VP e somada, com a mesma fórmula do SQL (`_colunas_ytd_vp_para_empresa`). Retenção = 1 − taxa. Por serem razões de somas, também respondem ao filtro de VPs |
+| Attrition acumulado (geral, voluntário, involuntário, PCD) | **Recalculado da base bruta**: `Σ desligados do ano ÷ (Σ ativos mensais ÷ nº de meses)`, calculado por VP e somado, com a mesma fórmula do SQL (`_colunas_ytd_vp_para_empresa`). Por ser razão de somas, também responde ao filtro de VPs |
+| Retenções (L Superior Geral, L Superior Analista III+, ILP Destaques) | Mesma fórmula das VPs: soma, entre todas as VPs, do numerador (desligados do semestre) e do denominador (ativos no início do semestre) |
 | Tempo médio de empresa | Média dos VPs ponderada pelo headcount ativo |
+| SLA médio | Média simples de todos os liderados com SLA (não ponderada) |
 | Razões/variações por liderado (`*_mom_*`, `*_yoy_*`, `desl_attrition_*`, `desl_retencao_*`) | Descartadas (o pipeline recalcula MoM/YoY a partir dos valores) |
 
 Ranking ("Top N") dos gráficos usa `TOP_N_VPS` (padrão = `TOP_N_LIDERADOS`). Os rótulos "liderado direto" do template viram "VP (n1_vp)" na injeção (`ROTULOS_EMPRESA`) quando o report tem `modo = 'empresa'`.
